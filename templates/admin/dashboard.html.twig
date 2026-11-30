@@ -15,6 +15,11 @@
 
 {% block main %}
     <div class="">
+
+        <div class="alert alert-secondary text-primary">
+            Mit <b>Click</b> auf das <code>Lehrerkürzel</code> wird das Stundenkonto angezeigt. Die Buttons für das Stundenkonto wurden damit ersetzt.
+        </div>
+
         {% set successBadge = component('ea:Badge', { type: 'success', content: '4' }) %}
         <twig:ea:Tabs>
             <twig:ea:Tabs:Item paneId="tab-critical" label="Aktuelle Übersicht" icon="ti ti-clock" active/>
@@ -23,7 +28,7 @@
 
         <div class="tab-content">
             <div class="tab-pane active" id="tab-critical">
-                <div id="overtime-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
+                <div id="overtime-grid" style="height: calc(100vh - 340px); min-height: 400px"></div>
                 <div class="progress" id="loader" role="progressbar" aria-label="Animated striped example" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="max-height: 4px;">
                     <div class="progress-bar tk-bg-primary progress-infinite"></div>
                 </div>
