@@ -114,6 +114,9 @@
     {% set currentFilters = allQueryParams['filters'] ?? {} %}
 
 <div id="overtime-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
+    <div class="progress" id="loader" role="progressbar" aria-label="Animated striped example" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="max-height: 4px;">
+        <div class="progress-bar tk-bg-primary progress-infinite"></div>
+    </div>
 
 <script type="module">
     import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
@@ -297,6 +300,12 @@
         paginationPageSize: 100,
         paginationPageSizeSelector: [10, 25, 50, 100],
         localeText: localeText,
+        onFirstDataRendered: (params) => {
+            const loader = document.getElementById('loader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
     };
 
     const reportGrid = document.querySelector('#overtime-grid');
