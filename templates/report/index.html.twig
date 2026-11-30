@@ -13,78 +13,222 @@
 {% endblock %}
 
 {% block main %}
-<twig:ea:Tabs>
+<twig:ea:Tabs >
     <twig:ea:Tabs:Item paneId="tab-report" label="Tagesreport" icon="ti ti-chart-pie-3" active/>
-    <twig:ea:Tabs:Item paneId="tab-chart" label="Halbjahre" icon="ti ti-file-type-xls"/>
-    <div style="width: 5px; border-left:  var(--border-width) solid var(--form-tabs-border-color)" class="py-3"></div>
+    <twig:ea:Tabs:Item paneId="tab-chart" label="Export" icon="ti ti-file-type-xls"/>
+    <div style="width: 5px; border-left:  var(--border-width) solid var(--form-tabs-border-color)" class="py-3 ms-auto"></div>
     <twig:ea:Tabs:Item paneId="tab-template" label="Vorlage" icon="ti ti-file"/>
 </twig:ea:Tabs>
 
 <div class="tab-content">
     <div class="tab-pane active" id="tab-report">
-        <div class="list-group list-group-flush">
-            <table class="table table-custom datagrid align-middle">
-                <thead>
-                <tr>
-                    <th class="bg-light-hover">Datum</th>
-                    <th class="text-end">AU</th>
-                    <th class="text-end">Fortblg.</th>
-                    <th class="text-end">Veranstlg.</th>
-                    <th class="text-end">Sonst. A.</th>
-                    <th class="text-end  bg-light-hover pt-2">SUMME A</th>
-                    <th class="text-end">Zsmlg.</th>
-                    <th class="text-end">Vertr.-Res.</th>
-                    <th class="text-end">Mehrarbeit</th>
-                    <th class="text-end  bg-light-hover pt-2">SUMME B</th>
-                    <th class="text-end  fw-bold">A - B</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for item in reports %}
-                    {% set allQueryParams = app.request.query.all() %}
-                    {% set currentFilters = allQueryParams['filters'] ?? {} %}
-                    {% if currentFilters['incidentDateDay'] is defined  %}
-                        {% set enabled = true %}
-                        {% set filterParams = currentFilters
-                            | filter((value, key) => key != 'incidentDateDay')
-                            | merge({
-                            'incidentDateMonth' : item.DATE|date('n'),
-                            'incidentDateYear' : item.DATE|date('Y'),
-                        }) %}
-                    {% else %}
-                        {% set enabled = false %}
-                        {% set filterParams = currentFilters|merge({
-                            'incidentDateDay' : item.DATE|date('j'),
-                            'incidentDateMonth' : item.DATE|date('n'),
-                            'incidentDateYear' : item.DATE|date('Y'),
-                        }) %}
-                    {% endif %}
-                    {% set viewUrl = ea_url()
-                        .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                        .setAction('index')
-                        .set('filters', filterParams)
-                    %}
-                    <tr>
-                        <td class="bg-light-hover"><a href="{{ viewUrl }}">{{ item.DATE|date('d.m.Y') }}</a></td>
-                        <td class="text-end">{{ item.ILL }}</td>
-                        <td class="text-end">{{ item.TRAINING }}</td>
-                        <td class="text-end">{{ item.EVENT }}</td>
-                        <td class="text-end">{{ item.CANCELLED }}</td>
-                        <td class="text-end  bg-light-hover">{{ item.CANCELLED + item.ILL + item.TRAINING + item.EVENT }}</td>
-                        <td class="text-end">{{ item.MERGED }}</td>
-                        <td class="text-end">{{ item.SUBSTITUTED }}</td>
-                        <td class="text-end">{{ item.ADDITIONAL }}</td>
-                        <td class="text-end  bg-light-hover">{{ item.SUBSTITUTED + item.ADDITIONAL + item.MERGED }}</td>
-                        <td class="text-end fw-bold bg-medium-hover">{{ (item.CANCELLED + item.ILL + item.TRAINING + item.EVENT) - (item.SUBSTITUTED + item.ADDITIONAL + item.MERGED) }}</td>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <td class="text-center" colspan="8">Keine Einträge vorhanden</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
+
+            <div id="report-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
+
+            <script type="module">
+                import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
+                ModuleRegistry.registerModules([AllCommunityModule]);
+                import { createGrid } from 'ag-grid-community';
+                import { themeQuartz, iconSetQuartzLight } from 'ag-grid-community';
+
+                // to use myTheme in an application, pass it to the theme option
+                export const myTheme = themeQuartz
+                    .withPart(iconSetQuartzLight)
+                    .withParams({
+                        columnBorder: {
+                            style: "solid",
+                            color: "transparent",
+                            width: 0
+                        },
+                        fontFamily: "inherit",
+                        //foregroundColor: "#333333",
+                        headerBackgroundColor: "inherit",
+                        headerFontWeight: 400,
+                        sidePanelBorder: true,
+                        spacing: 8,
+                        wrapperBorder: false,
+                        wrapperBorderRadius: 0
+                    });
+
+                const formatDate = (dateStr) => {
+                    const [year, month, day] = dateStr.split(' ')[0].split('-');
+                    return `${day}.${month}.${year}`;
+                };
+
+                const numericComparator = (valueA, valueB) => {
+                    return Number(valueA) - Number(valueB);
+                };
+
+                const gridOptions = {
+                    theme: myTheme,
+                    // Row Data: The data to be displayed.
+                    rowData: {{ report_json|raw }},
+
+                    // Column Definitions: Defines the columns to be displayed.
+                    columnDefs: [
+                        {
+                            field: "DATE",
+                            headerName: "Datum",
+                            cellDataType: 'dateString',
+                            pinned: 'left',
+                            lockPinned: true,
+                            valueFormatter: (params) => {
+                                let value = new Date(params.value);
+                                return value.toLocaleDateString('de-DE', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric'
+                                });
+                            },
+                            cellRenderer: params => {
+                                // put the value in bold
+                                return '<a href="' + params.data.URL + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric'
+                                }) + '</a>';
+                            },
+                            filter: true,
+                            cellClass: 'bg-light-grid border-start-0',
+
+                        },
+                        {
+                            headerName: "Anfallgründe",
+                            children: [
+                                {
+                                    field: "ILL",
+                                    headerName: "Krank",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.ILL) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "TRAINING",
+                                    headerName: "Fortbildung",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.TRAINING) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "EVENT",
+                                    headerName: "Veranstaltung",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.EVENT) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "CANCELLED",
+                                    headerName: "Sonst. A.",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.CANCELLED) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                    cellClass: 'border-end text-end',
+                                },
+                            ]
+                        },
+                        {
+                            headerName: "Vertretungsmaßnahmen",
+                            children: [
+                                {
+                                    field: "MERGED",
+                                    headerName: "Zusammengelegt",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.MERGED) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "SPECIAL",
+                                    headerName: "Reserve",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.SPECIAL) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "ADDITIONAL",
+                                    headerName: "Mehrarbeit",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.ADDITIONAL) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                                {
+                                    field: "SUBSTITUTED",
+                                    headerName: "Sonst. M.",
+                                    cellDataType: 'number',
+                                    valueGetter: (params) => { return parseInt(params.data.SUBSTITUTED) },
+                                    filter: true,
+                                    type: 'numericColumn',
+                                },
+                            ]
+                        },
+                        {
+                            field: "COUNT",
+                            headerName: "Ausfall",
+                            cellDataType: 'number',
+                            valueGetter: p => parseInt(p.data.COUNT -  2 * p.data.MERGED - 2 * p.data.SPECIAL - 2 * p.data.ADDITIONAL - 2 * p.data.SUBSTITUTED),
+                            filter: true,
+                            type: 'numericColumn',
+                            cellClass: 'text-end bg-light-grid border-end-0',
+                            resizable: false,
+                            suppressAutoSize: true
+                        },
+                    ],
+                    defaultColDef: {
+                        flex: 1,
+                        focusedCell: false,
+                    },
+                    autoSizeStrategy: {
+                        type: "fitCellContents",
+                        defaultMaxWidth: 200,
+                        defaultMinWidth: 80,
+                    },
+                    pagination: true,
+                    paginationPageSize: 10,
+                    paginationPageSizeSelector: [10, 25, 50, 100],
+                    localeText: {
+                        noRowsToShow: 'Keine Daten vorhanden',
+                        noMatchingRows: 'Keine Daten vorhanden',
+                        loadingOoo: 'Laden...',
+                        filterOoo: 'Filter...',
+                        applyFilter: 'Filter anwenden',
+                        resetFilter: 'Filter zurücksetzen',
+                        equals: 'gleich',
+                        notEqual: 'ungleich',
+                        contains: 'enthält',
+                        notContains: 'enthält nicht',
+                        startsWith: 'beginnt mit',
+                        endsWith: 'endet mit',
+                        pageSizeSelectorLabel: 'Zeilen pro Seite:',
+                        page: 'Seite',
+                        of: 'von',
+                        next: 'Nächste',
+                        previous: 'Vorherige',
+                        first: 'Erste',
+                        last: 'Letzte',
+                        to: 'bis',
+                        blank: 'leer',
+                        notBlank: 'nicht leer',
+                        before: 'vor',
+                        after: 'nach',
+                        lessThan: 'weniger als',
+                        greaterThan: 'größer als',
+                        lessThanOrEqual: 'weniger als oder gleich',
+                        greaterThanOrEqual: 'größer als oder gleich',
+                        inRange: 'zwischen',
+                        inRangeStart: 'Von',
+                        inRangeEnd: 'Bis',
+                    },
+                };
+
+                const reportGrid = document.querySelector('#report-grid');
+                createGrid(reportGrid, gridOptions);
+            </script>
     </div>
     <div class="tab-pane" id="tab-chart">
 
@@ -106,8 +250,15 @@
                     </td>
                     <td class="text-end">{{ file.name|slice(-15, 10)|date('d.m.Y') }}</td>
                     <td class="text-end">{{ file.mtime|date('d.m.Y H:i') }} Uhr</td>
-                    <td class="text-end actions"><a href="{{ path('admin_report_export', {'file': file.name }) }}"
-                                                    class="btn btn-primary">Download</a></td>
+                    <td class="text-end actions">
+                        <a href="#" class="btn btn-secondary">
+                            <div class="d-flex align-items-center gap-1">
+                                {{ include('component/berlin.html.twig', { class: 'tk-text-primary' }) }}
+                                Export Ausfallstatistik
+                            </div>
+                        </a>
+                        <a href="{{ path('admin_report_export', {'file': file.name }) }}" class="btn btn-primary">Download</a>
+                    </td>
                 </tr>
             {% endfor %}
             </tbody>

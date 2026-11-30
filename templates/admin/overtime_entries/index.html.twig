@@ -99,12 +99,222 @@
     {% endblock %}
 {% endblock %}
 
+{% block main %}
+    {# sort can be multiple; let's consider the sorting field the first one #}
+    {% set sort_params = app.request.query.all['sort']|default({}) %}
+    {% set sort_field_name = sort_params|keys|first %}
+    {% set sort_order = sort_params|first %}
+    {% set some_results_are_hidden = entities|reduce((some_results_are_hidden, entity) => some_results_are_hidden or not entity.isAccessible, false) %}
+    {% set has_footer = entities|length != 0 %}
+    {% set has_search = ea.crud.isSearchEnabled %}
+    {% set has_filters = filters|length > 0 %}
+    {% set num_results = entities|length %}
 
+    {% set allQueryParams = app.request.query.all() %}
+    {% set currentFilters = allQueryParams['filters'] ?? {} %}
 
-{% block table_body %}
-    {{ parent() }}
-{% endblock %}
+<div id="overtime-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
 
-{% block table_footer %}
+<script type="module">
+    import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
+    ModuleRegistry.registerModules([AllCommunityModule]);
+    import { createGrid } from 'ag-grid-community';
+    import {localeText, myTheme, getUntisTypeTranslation, naturalComparator} from "grid";
 
+    const entitiesData = [
+        {% for entity in entities %}
+        {
+            id: {{ entity.primaryKeyValue|json_encode|raw }},
+            {% for field in entity.fields %}
+            {% if field.property == 'teacher' %}
+            teacher: {
+                id: {{ field.value.id|json_encode|raw }},
+                name: {{ field.value.shortName|json_encode|raw }},
+                // weitere benötigte Felder
+            },
+            {% elseif field.property == 'incidentDate' %}
+            {% set filterParams = currentFilters|merge({
+                'incidentDateDay' : field.value|date('j'),
+                'incidentDateMonth' : field.value|date('n'),
+                'incidentDateYear' : field.value|date('Y'),
+            }) %}
+            {% set viewUrl = ea_url()
+                .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
+                .setAction('index')
+                .set('filters', filterParams)
+            %}
+            url: {{ (viewUrl ~ '')|json_encode|raw }},
+            incidentDate: {{ field.value|date('c')|json_encode|raw }},
+            {% elseif field.property == 'expiresAt' %}
+            expiresAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
+            {% elseif field.property == 'invalidatedAt' %}
+            invalidatedAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
+            {% else %}
+                {{ field.property }}: {{ field.value|json_encode|raw }},
+            {% endif %}
+        {% endfor %}
+    }{{ not loop.last ? ',' : '' }}
+        {% endfor %}
+    ]
+
+    console.log(entitiesData)
+
+    const gridOptions = {
+        theme: myTheme,
+        rowData: entitiesData,
+        animateRows: false,
+        columnDefs: [
+            {
+                field: "teacher",
+                headerName: "Lehrkraft",
+                valueGetter: (params) => params.data.teacher.name ,
+                filter: true,
+                pinned: 'left',
+                lockPinned: true,
+                sort: "asc",
+            },
+            {
+                field: "incidentDate",
+                headerName: "Datum",
+                cellDataType: 'dateString',
+                pinned: 'left',
+                lockPinned: true,
+                sort: "desc",
+                valueFormatter: (params) => {
+                    let value = new Date(params.value);
+                    return value.toLocaleDateString('de-DE', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric'
+                    });
+                },
+                cellRenderer: params => {
+                    // put the value in bold
+                    return '<a href="' + params.data.url + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric'
+                    }) + '</a>';
+                },
+                filter: true,
+                cellClass: 'bg-light-grid',
+            },
+            {
+                headerName: "Untis Daten",
+                children: [
+                    {
+                        field: "type",
+                        headerName: "Typ",
+                        valueGetter: (params) => { return getUntisTypeTranslation(params.data.untisType) },
+                        filter: true,
+                    },
+                    {
+                        field: "courseHour",
+                        headerName: "Stunde",
+                        cellDataType: 'number',
+                        filter: true,
+                        type: 'numericColumn',
+                        sort: "asc",
+                    },
+                    {
+                        field: "class",
+                        headerName: "Klasse",
+                        filter: true,
+                        comparator: naturalComparator,
+                    },
+                    {
+                        field: "reason",
+                        headerName: "Grund",
+                        filter: true,
+                        cellClass: 'bg-light-grid',
+                    },
+                    {
+                        field: "untisComment",
+                        headerName: "Text",
+                        filter: true,
+                        suppressAutoSize: true
+                    },
+                ]
+            },
+            {
+                headerName: "Status",
+                children: [
+                    {
+                        field: "amount",
+                        headerName: "Wert",
+                        cellDataType: 'number',
+                        filter: true,
+                        type: 'numericColumn',
+                        cellClass: 'bg-light-grid text-end',
+                    },
+                    {
+                        field: "expiresAt",
+                        headerName: "Auszugleichen bis",
+                        cellDataType: 'dateString',
+                        valueFormatter: (params) => {
+                            let value = params.value ? new Date(params.value) : null;
+                            if (value) {
+                                return value.toLocaleDateString('de-DE', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric'
+                                });
+                            }
+                            return null;
+                        },
+                        filter: true,
+                    },
+                    {
+                        field: "invalidatedAt",
+                        headerName: "Ausgeglichen am",
+                        cellDataType: 'dateString',
+                        valueFormatter: (params) => {
+                            let value = params.value ? new Date(params.value) : null;
+                            if (value) {
+                                return value.toLocaleDateString('de-DE', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric'
+                                });
+                            }
+                            return null;
+                        },
+                        filter: true,
+                    },
+                ]
+            },
+        ],
+        defaultColDef: {
+            flex: 1,
+            focusedCell: false,
+        },
+        autoSizeStrategy: {
+            type: "fitCellContents",
+            defaultMaxWidth: 200,
+            defaultMinWidth: 80,
+        },
+        pagination: true,
+        paginationPageSize: 100,
+        paginationPageSizeSelector: [10, 25, 50, 100],
+        localeText: localeText,
+    };
+
+    const reportGrid = document.querySelector('#overtime-grid');
+    createGrid(reportGrid, gridOptions);
+</script>
+    {% block delete_form %}
+        {{ include('@EasyAdmin/crud/includes/_action_confirmation_modal.html.twig', with_context: false) }}
+    {% endblock delete_form %}
+
+    {% if has_filters %}
+        {{ include('@EasyAdmin/crud/includes/_filters_modal.html.twig') }}
+    {% endif %}
+
+    {% if has_batch_actions %}
+        {{ include('@EasyAdmin/crud/includes/_batch_action_modal.html.twig', {}, with_context: false) }}
+    {% endif %}
+
+    {% if sortable_fields|length > 0 %}
+        {{ include('@EasyAdmin/crud/includes/_sort_modal.html.twig') }}
+    {% endif %}
 {% endblock %}

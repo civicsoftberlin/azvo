@@ -39,7 +39,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.countCurrentMonthOvertimeEntries <=> b.countCurrentMonthOvertimeEntries) |filter(e => e.countCurrentMonthOvertimeEntries < 0)%}
+                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries < 0)%}
                         {% set diff = teacher.countCurrentMonthOvertimeEntries %}
                         {% if diff > 0 %}
                         {% endif %}
@@ -110,7 +110,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.countCurrentMonthOvertimeEntries <=> b.countCurrentMonthOvertimeEntries) |filter(e => e.countCurrentMonthOvertimeEntries > 0)%}
+                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries > 0)%}
                         {% set diff = teacher.countCurrentMonthOvertimeEntries %}
                         {% if diff > 0 %}
                         {% endif %}
@@ -181,7 +181,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.countCurrentMonthOvertimeEntries <=> b.countCurrentMonthOvertimeEntries) |filter(e => e.countCurrentMonthOvertimeEntries == 0)%}
+                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries == 0)%}
                         {% set diff = teacher.countCurrentMonthOvertimeEntries %}
                         {% if diff > 0 %}
                         {% endif %}
@@ -251,7 +251,7 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.countCurrentExpiringEntries <=> b.countCurrentExpiringEntries) |filter(e => e.countCurrentExpiringEntries > 0)%}
+                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentExpiringEntries > 0)%}
                         {% set diff = teacher.countCurrentMonthOvertimeEntries %}
                         {% if diff > 0 %}
                         {% endif %}

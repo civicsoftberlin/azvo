@@ -127,7 +127,8 @@ class DailyReportCommand extends Command
             'date' => $date->format('Y-m-d'),
         ]);
         if ($reportExists) {
-            throw new Exception("Report für '{$date->format('d.m.Y')}' existiert bereits.");
+            //$io->info("Report für '{$date->format('d.m.Y')}' existiert bereits.");
+            return Command::INVALID;
         }
 
         // Alle Typen erfassen (werden über DataFixtures erstellt)

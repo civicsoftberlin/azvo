@@ -3,7 +3,9 @@
 namespace App\Controller;
 
 use App\Controller\Admin\DashboardController;
+use App\Controller\Admin\OvertimeEntryCrudController;
 use App\Repository\DailyReportRepository;
+use App\Repository\OvertimeEntryRepository;
 use App\Service\DirectoryService;
 use App\Type\ReportTemplateUploadType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
@@ -41,7 +43,7 @@ class ReportController extends AbstractController
     }
 
     #[Route('/', name: 'index')]
-    public function index(DirectoryService $directoryService, DailyReportRepository $reportRepository): Response
+    public function index(DirectoryService $directoryService, DailyReportRepository $reportRepository, AdminUrlGeneratorInterface $urlGenerator): Response
     {
         $fileList = $directoryService->readDirectoryContents($this->reportDirPath);
         $reportList = $reportRepository->findAllGroupedByDate();
@@ -109,11 +111,36 @@ class ReportController extends AbstractController
 
         $form = $this->createForm(ReportTemplateUploadType::class);
 
+        $reportList = array_map(function ($row) {
+            if (isset($row['DATE']) && $row['DATE'] instanceof \DateTimeInterface) {
+                $row['DAY'] = $row['DATE']->format('j');
+                $row['MONTH'] = $row['DATE']->format('n');
+                $row['YEAR'] = $row['DATE']->format('Y');
+                // Wandelt das Objekt direkt in ISO-8601 um (z. B. "2026-11-27T00:00:00+00:00")
+                $row['DATE'] = $row['DATE']->format(\DateTimeInterface::ATOM);
+            }
+            return $row;
+        }, $reportList);
+
+        foreach ($reportList as $key => $report) {
+            $reportList[$key]['URL'] = $urlGenerator
+                ->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('index')
+                ->set('filters', [
+                    'incidentDateDay'   => $report['DAY'],
+                    'incidentDateMonth' => $report['MONTH'],
+                    'incidentDateYear'  => $report['YEAR'],
+                ])
+                ->generateUrl();
+        }
+
         return $this->render('report/index.html.twig', [
             'icon' => "chart-bar",
             'files' => $fileList,
             'template_file' => $templateFile,
             'reports' => $reportList,
+            'report_json' => json_encode($reportList),
             'form' => $form->createView(),
         ]);
     }

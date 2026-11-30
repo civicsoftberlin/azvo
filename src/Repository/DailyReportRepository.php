@@ -38,6 +38,7 @@ class DailyReportRepository extends ServiceEntityRepository
             ->addSelect('SUM(CASE WHEN t.label = \'Veranstaltung\' THEN dr.amount ELSE 0 END) AS EVENT')
             ->addSelect('SUM(CASE WHEN t.label = \'Fortbildung\' THEN dr.amount ELSE 0 END) AS TRAINING')
             ->addSelect('SUM(CASE WHEN t.label = \'Vertretung\' THEN dr.amount ELSE 0 END) AS SUBSTITUTED')
+            ->addSelect('SUM(CASE WHEN t.label = \'Sondereinsatz\' THEN dr.amount ELSE 0 END) AS SPECIAL')
             ->addSelect('SUM(CASE WHEN t.label = \'Mehrarbeit\' THEN dr.amount ELSE 0 END) AS ADDITIONAL')
             ->addSelect('SUM(CASE WHEN t.label = \'Zusammenlegung\' THEN dr.amount ELSE 0 END) AS MERGED')
             ->leftJoin('dr.type', 't')

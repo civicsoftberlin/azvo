@@ -33,6 +33,9 @@ return [
     'tabulator-tables' => ['version' => '6.7.1'],
     'tabulator-tables/dist/css/tabulator.min.css' => ['version' => '6.7.1', 'type' => 'css'],
     'echarts' => ['path' => './echarts.esm.min.js'],
+    'grid' => ['path' => './grid/lang.de.js'],
     'htmx.org' => ['version' => '2.0.7'],
     'htmx-ext-sse' => ['version' => '2.2.4'],
+    'ag-grid-community' => ['version' => '36.3.0'],
+    'ag-stack' => ['version' => '36.3.0'],
 ];

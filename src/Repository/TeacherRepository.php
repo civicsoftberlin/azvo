@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Teacher>
@@ -27,10 +28,12 @@ class TeacherRepository extends ServiceEntityRepository
             ->where('td.validFrom = :validFrom')
             ->setParameter('validFrom', $validFrom->format('Y-m-d'))
             ->distinct()
-            ->orderBy('t.shortName', 'ASC') // Optional: direkt sortieren
+            ->orderBy('t.shortName', SortDirection::Ascending) // Optional: direkt sortieren
             ->getQuery()
             ->getResult();
     }
+
+
 
 //    /**
 //     * @return Teacher[] Returns an array of Teacher objects
