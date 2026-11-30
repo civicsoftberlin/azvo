@@ -17,7 +17,7 @@
     <div class="">
 
         <div class="alert alert-secondary text-primary">
-            Mit <b>Click</b> auf das <code>Lehrerkürzel</code> wird das Stundenkonto angezeigt. Die Buttons für das Stundenkonto wurden damit ersetzt.
+            Mit <b>Klick</b> auf das <code>Lehrerkürzel</code> wird das Stundenkonto angezeigt. Die Buttons für das Stundenkonto wurden damit ersetzt.
         </div>
 
         {% set successBadge = component('ea:Badge', { type: 'success', content: '4' }) %}
@@ -107,7 +107,7 @@
                                 field: "brutto",
                                 headerName: "Brutto",
                                 cellDataType: 'number',
-                                filter: 'agSetColumnFilter',
+                                filter: true,
                                 type: 'numericColumn',
                                 headerComponentParams: {
                                     icon: "ti-clock",
@@ -127,7 +127,7 @@
                                 field: "netto",
                                 headerName: "Netto",
                                 cellDataType: 'number',
-                                filter: 'agSetColumnFilter',
+                                filter: true,
                                 type: 'numericColumn',
                                 headerComponentParams: {
                                     icon: "ti-target",
@@ -147,7 +147,7 @@
                                 field: "decay",
                                 headerName: "Auszugleichen",
                                 cellDataType: 'number',
-                                filter: 'agSetColumnFilter',
+                                filter: true,
                                 type: 'numericColumn',
                                 headerComponentParams: {
                                     icon: "ti-alert-triangle",
