@@ -150,15 +150,16 @@ class DashboardController extends AbstractDashboardController
                 ->font(base: Font::Inter, baseWeight: 400, features: [FontFeature::TabularNumbers])
             )
             ->renderContentMaximized()
+            ->renderSidebarMinimized()
             ;
     }
 
     public function configureMenuItems(): iterable
     {
-        yield MenuItem::linkToDashboard('Dashboard', 'ti ti-home');
-        yield MenuItem::linkToRoute('Hilfe-Center', 'fa fa-question-circle', 'admin_help');
+        yield MenuItem::linkToDashboard('Dashboard', 'ti ti-dashboard');
+        yield MenuItem::linkToRoute('Hilfe-Center', 'ti ti-help', 'admin_help');
 
-        yield MenuItem::section('Import', 'ti ti-clock-hour-4');
+        yield MenuItem::section('Import');
         yield MenuItem::linkTo(UntisImportCrudController::class, 'UntisImport', 'ti ti-file-type-csv')
             ->setAction('new');
 
@@ -175,14 +176,14 @@ class DashboardController extends AbstractDashboardController
         //yield MenuItem::linkTo(BackupBagCrudController::class, 'Backups', 'ti ti-restore');
         //yield MenuItem::linkTo(BackupItemCrudController::class, 'BackupItems <span class="ms-1 badge badge-danger text-uppercase">in Planung</span>', 'ti ti-database-export');
 
-        yield MenuItem::section('Accounts', 'ti ti-clock-hour-4');
-        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school');
-        yield MenuItem::linkTo(OvertimeEntryCrudController::class, 'OvertimeEntry', 'ti ti-calendar')
+        yield MenuItem::section('Accounts');
+        yield MenuItem::linkTo(OvertimeEntryCrudController::class, 'OvertimeEntry', 'ti ti-clock')
             ->setBadge($this->overtimeEntryRepository->countCancellationForToday()['COUNT']);
         yield MenuItem::linkTo(TeacherDebutatCrudController::class, 'Debutat', 'ti ti-calendar');
+        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school');
 
-        yield MenuItem::section('Statistik', 'ti ti-chart-bar');
-        yield MenuItem::linkToRoute('Daily Report', 'ti ti-list', 'admin_report_index');
+        yield MenuItem::section('Statistik');
+        yield MenuItem::linkToRoute('Daily Report', 'ti ti-chart-bar', 'admin_report_index');
         yield MenuItem::linkTo(DailyReportTypeCrudController::class, 'Report Type', 'ti ti-list');
         //yield MenuItem::section('Settings', 'ti ti-settings');
 
@@ -190,7 +191,7 @@ class DashboardController extends AbstractDashboardController
         //yield MenuItem::linkTo(UserCrudController::class, 'Users', 'ti ti-user');
         //yield MenuItem::linkTo(AzVoCrudController::class, 'AzVo', 'ti ti-section-sign');
 
-        yield MenuItem::section('Funktionen', 'ti ti-function');
+        yield MenuItem::section('Funktionen');
         yield MenuItem::linkToRoute('Cron Jobs', 'ti ti-math-function', 'admin_cron_index');
 
     }

@@ -20,15 +20,15 @@ Discount Valid From: Ermäßigung gültig ab
 Discount: Pflichtstundenermäßigung
 Daily Report: Berichte
 DailyReport: Berichte
-DailyReportType: Art
+DailyReportType: Anfallgrund
 Date: Datum
-Type: Art
+Type: Anfallgrund
 Value: Wert
 Max: Gesamt
-Report Type: Art
+Report Type: Anfallgründe
 Effects Total: Zahlt auf Konto ein
-Entry Types: Eintragsarten
-EntryType: Eintragsart
+Entry Types: EintragsAnfallgrunden
+EntryType: EintragsAnfallgrund
 Expires At: Auszugleichen bis
 Factor: Summand
 ID: ID
@@ -93,7 +93,7 @@ Bit: Bit
 Substitution Type: Typ
 Updated At: Erstellt
 Absence Count: Zähler
-Start Date: Vom
+StAnfallgrund Date: Vom
 End Date: Bis einschließlich
 Count: Menge
 Elements: Elemente

@@ -10,6 +10,11 @@
     --ag-row-border: 1px solid var(--border-color);
 }
 
+.ea-sidebar-width-compact .ea-sidebar-item-icon {
+    font-size: 1.5rem;
+}
+
+
 .ag-watermark {
     display: none!important;
     opacity: 0!important;
@@ -126,13 +131,21 @@
 
 
 /* Sidebar sticky */
-.ea-sidebar {
+.ea-sidebar-width-normal .ea-sidebar{
     position: sticky !important;
     top: 0 !important;
     height: 100vh !important;
     overflow-y: auto !important;
     z-index: 1020 !important;
 }
+
+.ea-sidebar-width-compact .ea-sidebar{
+    position: sticky !important;
+    top: 0 !important;
+    height: 100vh !important;
+
+}
+
 
 /* Scroll-Container anpassen, damit sticky relativ zum Viewport funktioniert */
 .content-wrapper,
