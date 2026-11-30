@@ -112,10 +112,9 @@
 
     {% set allQueryParams = app.request.query.all() %}
     {% set currentFilters = allQueryParams['filters'] ?? {} %}
-
 <div id="overtime-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
     <div class="progress" id="loader" role="progressbar" aria-label="Animated striped example" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="max-height: 4px;">
-        <div class="progress-bar tk-bg-primary progress-infinite" style="width: 75%"></div>
+        <div class="progress-bar tk-bg-primary progress-infinite" style="width: 25%"></div>
     </div>
 
     <script type="text/javascript">
@@ -164,9 +163,11 @@
 
 <script type="module">
     import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
-    ModuleRegistry.registerModules([AllCommunityModule]);
     import { createGrid } from 'ag-grid-community';
-    import {localeText, myTheme, getUntisTypeTranslation, naturalComparator} from "grid";
+    import { AllEnterpriseModule } from "ag-grid-enterprise";
+    ModuleRegistry.registerModules([AllCommunityModule, AllEnterpriseModule]);
+
+    import {localeText, myTheme, getUntisTypeTranslation, naturalComparator, CustomInnerHeader} from "grid";
 
     const entitiesData = [
         {% for entity in entities %}
@@ -174,28 +175,53 @@
             id: {{ entity.primaryKeyValue|json_encode|raw }},
             {% for field in entity.fields %}
             {% if field.property == 'teacher' %}
-            teacher: {
-                id: {{ field.value.id|json_encode|raw }},
-                name: {{ field.value.shortName|json_encode|raw }},
-                // weitere benötigte Felder
-            },
+                teacher: {
+                    id: {{ field.value.id|json_encode|raw }},
+                    name: {{ field.value.shortName|json_encode|raw }},
+                    // weitere benötigte Felder
+                },
+                {% set filterParams = currentFilters|merge({
+                    'teacher' : {
+                        'comparison' : '=',
+                        'value' : field.value.id
+                    }
+                }) %}
+                {% set viewUrl = ea_url()
+                    .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
+                    .setAction('index')
+                    .set('filters', filterParams)
+                %}
+                teacherUrl: {{ (viewUrl ~ '')|json_encode|raw }},
+            {% elseif field.property == 'updatedTeacherId' and field.value is not empty %}
+                {% set filterParams = currentFilters|merge({
+                    'teacher' : {
+                        'comparison' : '=',
+                        'value' : field.value
+                    }
+                }) %}
+                {% set viewUrl = ea_url()
+                    .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
+                    .setAction('index')
+                    .set('filters', filterParams)
+                %}
+                updatedTeacherUrl: {{ (viewUrl ~ '')|json_encode|raw }},
             {% elseif field.property == 'incidentDate' %}
-            {% set filterParams = currentFilters|merge({
-                'incidentDateDay' : field.value|date('j'),
-                'incidentDateMonth' : field.value|date('n'),
-                'incidentDateYear' : field.value|date('Y'),
-            }) %}
-            {% set viewUrl = ea_url()
-                .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                .setAction('index')
-                .set('filters', filterParams)
-            %}
-            url: {{ (viewUrl ~ '')|json_encode|raw }},
-            incidentDate: {{ field.value|date('c')|json_encode|raw }},
+                {% set filterParams = currentFilters|merge({
+                    'incidentDateDay' : field.value|date('j'),
+                    'incidentDateMonth' : field.value|date('n'),
+                    'incidentDateYear' : field.value|date('Y'),
+                }) %}
+                {% set viewUrl = ea_url()
+                    .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
+                    .setAction('index')
+                    .set('filters', filterParams)
+                %}
+                url: {{ (viewUrl ~ '')|json_encode|raw }},
+                incidentDate: {{ field.value|date('c')|json_encode|raw }},
             {% elseif field.property == 'expiresAt' %}
-            expiresAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
+                expiresAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
             {% elseif field.property == 'invalidatedAt' %}
-            invalidatedAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
+                invalidatedAt: {{ field.value ? field.value|date('c')|json_encode|raw : ''|json_encode|raw }},
             {% else %}
                 {{ field.property }}: {{ field.value|json_encode|raw }},
             {% endif %}
@@ -204,7 +230,6 @@
         {% endfor %}
     ]
 
-    console.log(entitiesData)
 
     const gridOptions = {
         theme: myTheme,
@@ -215,10 +240,20 @@
                 field: "teacher",
                 headerName: "Lehrkraft",
                 valueGetter: (params) => params.data.teacher.name ,
-                filter: true,
+                filter: 'agSetColumnFilter',
                 pinned: 'left',
                 lockPinned: true,
                 sort: "asc",
+                headerComponentParams: {
+                    icon: "ti-school",
+                },
+                cellRenderer: params => {
+                    if (params.data.teacherUrl) {
+                        return '<a href="' + params.data.teacherUrl + '" class="btn btn-link link-dark">' + params.value + '</a>';
+                    } else {
+                        return "";
+                    }
+                },
             },
             {
                 field: "incidentDate",
@@ -227,6 +262,7 @@
                 pinned: 'left',
                 lockPinned: true,
                 sort: "desc",
+                headerClass: "bg-light" ,
                 valueFormatter: (params) => {
                     let value = new Date(params.value);
                     return value.toLocaleDateString('de-DE', {
@@ -245,56 +281,100 @@
                 },
                 filter: true,
                 cellClass: 'bg-light-grid',
+                headerComponentParams: {
+                    icon: "ti-calendar",
+                },
             },
             {
                 headerName: "Untis Daten",
+                headerComponentParams: {
+                    icon: "ti-school",
+                },
                 children: [
                     {
                         field: "type",
                         headerName: "Typ",
                         valueGetter: (params) => { return getUntisTypeTranslation(params.data.untisType) },
-                        filter: true,
+                        filter: 'agSetColumnFilter',
+                        headerComponentParams: {
+                            icon: "ti-category",
+                        },
                     },
                     {
                         field: "courseHour",
                         headerName: "Stunde",
                         cellDataType: 'number',
-                        filter: true,
+                        filter: 'agSetColumnFilter',
                         type: 'numericColumn',
                         sort: "asc",
+                        headerComponentParams: {
+                            icon: "ti-clock",
+                        },
                     },
                     {
                         field: "class",
                         headerName: "Klasse",
-                        filter: true,
+                        filter: 'agSetColumnFilter',
                         comparator: naturalComparator,
+                        headerComponentParams: {
+                            icon: "ti-users",
+                        },
                     },
                     {
                         field: "reason",
                         headerName: "Grund",
-                        filter: true,
+                        filter: 'agSetColumnFilter',
                         cellClass: 'bg-light-grid',
+                        headerClass: "bg-light" ,
+                        headerComponentParams: {
+                            icon: "ti-ambulance",
+                        },
+                    },
+                    {
+                        field: "updatedTeacher",
+                        headerName: "Vertretung/Ausfall",
+                        filter: 'agSetColumnFilter',
+                        headerComponentParams: {
+                            icon: "ti-school",
+                        },
+                        cellRenderer: params => {
+                            if (params.data.updatedTeacherUrl) {
+                                return '<a href="' + params.data.updatedTeacherUrl + '" class="btn btn-link">' + params.value + '</a>';
+                            } else {
+                                return "";
+                            }
+                        },
                     },
                     {
                         field: "untisComment",
                         headerName: "Text",
                         filter: true,
-                        suppressAutoSize: true
+                        suppressAutoSize: true,
+                        headerComponentParams: {
+                            icon: "ti-notebook",
+                        },
                     },
                 ]
             },
             {
                 headerName: "Status",
+                headerClass: "bg-light" ,
                 children: [
                     {
+                        columnGroupShow: null,
                         field: "amount",
                         headerName: "Wert",
                         cellDataType: 'number',
-                        filter: true,
+                        filter: 'agSetColumnFilter',
                         type: 'numericColumn',
                         cellClass: 'bg-light-grid text-end',
+                        headerClass: "bg-light" ,
+                        headerComponentParams: {
+                            icon: "ti-plus-minus",
+                        },
                     },
                     {
+                        columnGroupShow: "open",
                         field: "expiresAt",
                         headerName: "Auszugleichen bis",
                         cellDataType: 'dateString',
@@ -312,6 +392,7 @@
                         filter: true,
                     },
                     {
+                        columnGroupShow: "open",
                         field: "invalidatedAt",
                         headerName: "Ausgeglichen am",
                         cellDataType: 'dateString',
@@ -334,17 +415,39 @@
         defaultColDef: {
             flex: 1,
             focusedCell: false,
+            headerComponentParams: {
+                innerHeaderComponent: CustomInnerHeader,
+            },
         },
+        sideBar: {
+            toolPanels: [
+                {
+                    id: "filters-new",
+                    labelDefault: "Filter",
+                    labelKey: "filters-new",
+                    iconKey: "filter",
+                    toolPanel: "agNewFiltersToolPanel",
+                    minWidth: 180,
+                    maxWidth: 400,
+                    width: 250,
+                },
+            ],
+            position: "right",
+            defaultToolPanel: null,
+        },
+        enableFilterHandlers: true,
+        suppressSetFilterByDefault: true,
         autoSizeStrategy: {
             type: "fitCellContents",
-            defaultMaxWidth: 200,
+            defaultMaxWidth: 240,
             defaultMinWidth: 80,
         },
+        suppressContextMenu: true,
         pagination: true,
         paginationPageSize: 100,
         paginationPageSizeSelector: [10, 25, 50, 100],
         localeText: localeText,
-        onFirstDataRendered: (params) => {
+        onGridReady: (params) => {
             const loader = document.getElementById('loader');
             if (loader) {
                 loader.style.display = 'none';

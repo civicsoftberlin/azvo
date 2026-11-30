@@ -176,8 +176,7 @@ class DashboardController extends AbstractDashboardController
         //yield MenuItem::linkTo(BackupItemCrudController::class, 'BackupItems <span class="ms-1 badge badge-danger text-uppercase">in Planung</span>', 'ti ti-database-export');
 
         yield MenuItem::section('Accounts', 'ti ti-clock-hour-4');
-        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school')
-            ->setBadge($this->teacherRepository->count());
+        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school');
         yield MenuItem::linkTo(OvertimeEntryCrudController::class, 'OvertimeEntry', 'ti ti-calendar')
             ->setBadge($this->overtimeEntryRepository->countCancellationForToday()['COUNT']);
         yield MenuItem::linkTo(TeacherDebutatCrudController::class, 'Debutat', 'ti ti-calendar');

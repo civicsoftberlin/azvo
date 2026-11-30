@@ -55,7 +55,7 @@ class WorkingTimeImportService
                     amount: $row->getAmount(), reason: $row->getReason(), subject: $row->getSubject(),
                     className: $classes, room: $row->getRoom(), currentUser: $currentUser, autoCreate: $autoCreate,
                     message: $row->getMessage(), gpuBit: $bits, gpuType: $row->getType()?->value, gpuCount: $counts,
-                    statistics: $row->getComment()
+                    statistics: $row->getComment(), updatedTeacher: $row->getUpdatedTeacher()
                 );
                 $importCount++;
             }
@@ -87,7 +87,8 @@ class WorkingTimeImportService
         ?string $gpuBit,
         ?string $gpuType,
         ?string $gpuCount,
-        ?string $statistics
+        ?string $statistics,
+        ?string $updatedTeacher,
     ): void {
         // 1. Lehrer finden
         $teacher = $this->em->getRepository(Teacher::class)->findOneBy(['shortName' => $teacherKuerzel]);
@@ -102,6 +103,20 @@ class WorkingTimeImportService
             $this->em->persist($teacher);
             $this->em->flush();
         }
+
+        $VertTeacher = $this->em->getRepository(Teacher::class)->findOneBy(['shortName' => $updatedTeacher]);
+        if ($updatedTeacher and !$VertTeacher) {
+            $this->errors['missing'][$updatedTeacher] = $updatedTeacher;
+            if (!$autoCreate) {
+                return;
+            }
+            $VertTeacher = new Teacher();
+            $VertTeacher->setShortName($updatedTeacher);
+            $this->errors['created'][$updatedTeacher] = $updatedTeacher;
+            $this->em->persist($VertTeacher);
+            $this->em->flush();
+        }
+        $updatedTeacher = $this->em->getRepository(Teacher::class)->findOneBy(['shortName' => $updatedTeacher]);
 
         // 2. Doppelbuchung verhindern (Idempotenz)
         $existing = $this->em->getRepository(OvertimeEntry::class)->findOneBy([
@@ -131,6 +146,11 @@ class WorkingTimeImportService
         $entry->setUntisComment($message);
         $entry->setCreatedBy($currentUser);
         $entry->setStatistics($statistics);
+
+        if ($updatedTeacher) {
+            $entry->setUpdatedTeacher($updatedTeacher->getShortName());
+            $entry->setUpdatedTeacherId($updatedTeacher->getId());
+        }
 
         // 4. Verfallsdatum nur bei Mehrarbeit (+1) berechnen
         if ($amount != 0) {

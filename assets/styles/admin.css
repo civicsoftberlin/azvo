@@ -10,6 +10,26 @@
     --ag-row-border: 1px solid var(--border-color);
 }
 
+.customInnerHeader {
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+}
+
+.customInnerHeader span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ico {
+    color: var(--color-primary);
+    font-size: 1.5rem;
+}
+
+.ag-sort-order {
+    color: var(--color-primary);
+}
+
 .ag-cell {
     border: none!important;
 }

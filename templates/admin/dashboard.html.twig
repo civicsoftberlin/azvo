@@ -17,297 +17,210 @@
     <div class="">
         {% set successBadge = component('ea:Badge', { type: 'success', content: '4' }) %}
         <twig:ea:Tabs>
-            <twig:ea:Tabs:Item paneId="tab-critical" label="Minderstunden" errorCount="{{ teachers|filter(e => e.countCurrentMonthOvertimeEntries < 0)|length }}" icon="ti ti-clock-down" active/>
-            <twig:ea:Tabs:Item paneId="tab-warning" label="Mehrstunden <span class='badge badge-warning'>{{ teachers|filter(e => e.countCurrentMonthOvertimeEntries > 0)|length }}</span>" icon="ti ti-clock-up"/>
-            <twig:ea:Tabs:Item paneId="tab-neutral" label="Ausgeglichen <span class='badge badge-success'>{{ teachers|filter(e => e.countCurrentMonthOvertimeEntries == 0)|length }}</span>" icon="ti ti-clock-check" />
-            <div style="width: 5px; border-left:  var(--border-width) solid var(--form-tabs-border-color)" class="py-3"></div>
-            <twig:ea:Tabs:Item paneId="tab-decay" label="Bis {{ 'last day of this month'|date('d.m.Y')}} auszugleichen <span class='badge badge-info'>{{ teachers|filter(e => e.countCurrentExpiringEntries > 0)|length }}</span>" icon="ti ti-alert-circle" />
-            <div style="width: 5px; border-left:  var(--border-width) solid var(--form-tabs-border-color)" class="py-3"></div>
+            <twig:ea:Tabs:Item paneId="tab-critical" label="Aktuelle Übersicht" icon="ti ti-clock" active/>
             <twig:ea:Tabs:Item paneId="tab-chart" label="Statistik" icon="ti ti-chart-bar" />
         </twig:ea:Tabs>
 
         <div class="tab-content">
             <div class="tab-pane active" id="tab-critical">
-                <table id="" class="table table-custom datagrid align-middle">
-                    <thead>
-                    <tr>
+                <div id="overtime-grid" style="height: calc(100vh - 250px); min-height: 400px"></div>
+                <div class="progress" id="loader" role="progressbar" aria-label="Animated striped example" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="max-height: 4px;">
+                    <div class="progress-bar tk-bg-primary progress-infinite"></div>
+                </div>
+                <script type="text/javascript">
+                    const progressBars = document.querySelectorAll('.progress-infinite');
 
-                        <th style="width: 200px">Lehrkraft</th>
-                        <th style="width: 200px" class="text-end bg-light-hover">+/- Stunden (brutto)</th>
-                        <th style="width: 200px" class="text-end">+/- Stunden (netto)</th>
-                        <th class="text-end"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries < 0)%}
-                        {% set diff = teacher.countCurrentMonthOvertimeEntries %}
-                        {% if diff > 0 %}
-                        {% endif %}
-                        {% set filterParams = {
-                            'teacher': {
-                                'comparison': '=',
-                                'value': teacher.id
+                    progressBars.forEach((bar) => {
+                        // Bootstrap-Transition deaktivieren für flüssige 100%-Animation
+                        bar.style.transition = 'none';
+
+                        let progress = 0;
+                        let filling = true;
+                        let isPaused = false; // Steuert die Pause bei 100%
+
+                        setInterval(() => {
+                            // Wenn pausiert, diesen Durchlauf überspringen
+                            if (isPaused) return;
+
+                            if (filling) {
+                                // Phase 1: Von links füllen
+                                progress += 1;
+                                bar.style.marginLeft = '0%';
+                                bar.style.width = progress + '%';
+
+                                if (progress >= 100) {
+                                    filling = false;
+                                    isPaused = true; // Pause aktivieren
+
+                                    // Nach 1 Sekunde (1000ms) die Pause wieder aufheben
+                                    setTimeout(() => {
+                                        isPaused = false;
+                                    }, 1000);
+                                }
+                            } else {
+                                // Phase 2: Von links leeren
+                                progress -= 1;
+                                bar.style.width = progress + '%';
+                                bar.style.marginLeft = (100 - progress) + '%';
+
+                                if (progress <= 0) {
+                                    filling = true;
+                                }
+                            }
+                        }, 15);
+                    });
+                </script>
+                <script type="module">
+                    import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
+                    import { createGrid } from 'ag-grid-community';
+                    import { AllEnterpriseModule } from "ag-grid-enterprise";
+                    ModuleRegistry.registerModules([AllCommunityModule, AllEnterpriseModule]);
+
+                    import {localeText, myTheme, CustomInnerHeader} from "grid";
+
+                    const gridOptions = {
+                        theme: myTheme,
+                        rowData: [],
+                        animateRows: false,
+                        columnDefs: [
+                            {
+                                field: "name",
+                                headerName: "Lehrkraft",
+                                filter: 'agSetColumnFilter',
+                                pinned: 'left',
+                                lockPinned: true,
+                                sort: "asc",
+                                cellRenderer: params => {
+                                    return '<a href="' + params.data.url + '" class="btn btn-link">' + params.data.name + '</a>';
+                                },
+                                headerComponentParams: {
+                                    icon: "ti-school",
+                                },
+                                cellClass: 'bg-light-grid border-start-0',
                             },
-                            'incidentDateMonth' : "now"|date('n'),
-                            'incidentDateYear' : "now"|date('Y'),
-                        } %}
-                        {% set viewUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set detailRowUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrlB = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set exportUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('exportExcel')
-                            .set('filters', filterParams)
-                        %}
-                        {# 2. Klasse basierend auf dem Wert bestimmen #}
-                        {% set rowClass = diff < 0 ? 'is-critical' : (diff == 0 ? 'is-neutral' : 'is-warning') %}
-
-                        <tr data-default-action-url="{{ detailRowUrl }}" role="link" tabindex="0" class="ea-clickable-row">
-
-                            <td class=""><a href="{{ detailUrl }}">{{ teacher.shortName }}</a></td>
-                            <td class="text-end bg-light-hover">{{ diff }}</td>
-                            <td class="text-end text-muted">{{ teacher.LastDeputat != null and diff >= teacher.LastDeputat.threshold ? diff - teacher.LastDeputat.threshold : 0 }}</td>
-                            <td class="text-end actions">
-                                <a href="{{ viewUrl }}" class="btn btn-secondary"><i class="ti ti-table tk-text-primary"></i>Stundenkonto</a>
-                                <a href="{{ exportUrl }}" class="btn btn-secondary"><i class="ti ti-table-export text-success"></i>Monatsansicht exportieren</a>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="3" class="text-center">Keine Einträge vorhanden</td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="tab-pane" id="tab-warning">
-                <table id="" class="table table-custom datagrid align-middle">
-                    <thead>
-                    <tr>
-
-                        <th style="width: 200px">Lehrkraft</th>
-                        <th style="width: 200px" class="text-end bg-light-hover">+/- Stunden (brutto)</th>
-                        <th style="width: 200px" class="text-end">+/- Stunden (netto)</th>
-                        <th class="text-end"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries > 0)%}
-                        {% set diff = teacher.countCurrentMonthOvertimeEntries %}
-                        {% if diff > 0 %}
-                        {% endif %}
-                        {% set filterParams = {
-                            'teacher': {
-                                'comparison': '=',
-                                'value': teacher.id
+                            {
+                                field: "brutto",
+                                headerName: "Brutto",
+                                cellDataType: 'number',
+                                filter: 'agSetColumnFilter',
+                                type: 'numericColumn',
+                                headerComponentParams: {
+                                    icon: "ti-clock",
+                                },
+                                cellRenderer: params => {
+                                    let value = params.value;
+                                    if (value < 0) {
+                                        return '<span class="badge text-bg-danger">' + value + '</span>';
+                                    }
+                                    if (value > 0) {
+                                        return '<span class="badge text-bg-warning">' + value + '</span>';
+                                    }
+                                    return value;
+                                },
                             },
-                            'incidentDateMonth' : "now"|date('n'),
-                            'incidentDateYear' : "now"|date('Y'),
-                        } %}
-                        {% set viewUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set detailRowUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrlB = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set exportUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('exportExcel')
-                            .set('filters', filterParams)
-                        %}
-                        {# 2. Klasse basierend auf dem Wert bestimmen #}
-                        {% set rowClass = diff < 0 ? 'is-critical' : (diff == 0 ? 'is-neutral' : 'is-warning') %}
-
-                        <tr data-default-action-url="{{ detailRowUrl }}" role="link" tabindex="0" class="ea-clickable-row">
-
-                            <td class=""><a href="{{ detailUrl }}">{{ teacher.shortName }}</a></td>
-                            <td class="text-end bg-light-hover">{{ diff }}</td>
-                            <td class="text-end text-muted">{{ teacher.LastDeputat != null and diff >= teacher.LastDeputat.threshold ? diff - teacher.LastDeputat.threshold : 0 }}</td>
-                            <td class="text-end actions">
-                                <a href="{{ viewUrl }}" class="btn btn-secondary"><i class="ti ti-table tk-text-primary"></i>Stundenkonto</a>
-                                <a href="{{ exportUrl }}" class="btn btn-secondary"><i class="ti ti-table-export text-success"></i>Monatsansicht exportieren</a>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="3" class="text-center">Keine Einträge vorhanden</td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="tab-pane" id="tab-neutral">
-                <table id="" class="table table-custom datagrid align-middle">
-                    <thead>
-                    <tr>
-
-                        <th style="width: 200px">Lehrkraft</th>
-                        <th style="width: 200px" class="text-end bg-light-hover">+/- Stunden (brutto)</th>
-                        <th style="width: 200px" class="text-end">+/- Stunden (netto)</th>
-                        <th class="text-end"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentMonthOvertimeEntries == 0)%}
-                        {% set diff = teacher.countCurrentMonthOvertimeEntries %}
-                        {% if diff > 0 %}
-                        {% endif %}
-                        {% set filterParams = {
-                            'teacher': {
-                                'comparison': '=',
-                                'value': teacher.id
+                            {
+                                field: "netto",
+                                headerName: "Netto",
+                                cellDataType: 'number',
+                                filter: 'agSetColumnFilter',
+                                type: 'numericColumn',
+                                headerComponentParams: {
+                                    icon: "ti-target",
+                                },
+                                cellRenderer: params => {
+                                    let value = params.value;
+                                    if (value < 0) {
+                                        return '<span class="badge text-bg-danger">' + value + '</span>';
+                                    }
+                                    if (value > 0) {
+                                        return '<span class="badge text-bg-warning">' + value + '</span>';
+                                    }
+                                    return value;
+                                },
                             },
-                            'incidentDateMonth' : "now"|date('n'),
-                            'incidentDateYear' : "now"|date('Y'),
-                        } %}
-                        {% set viewUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set detailRowUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrlB = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set exportUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('exportExcel')
-                            .set('filters', filterParams)
-                        %}
-                        {# 2. Klasse basierend auf dem Wert bestimmen #}
-                        {% set rowClass = diff < 0 ? 'is-critical' : (diff == 0 ? 'is-neutral' : 'is-warning') %}
-
-                        <tr data-default-action-url="{{ detailRowUrl }}" role="link" tabindex="0" class="ea-clickable-row">
-
-                            <td class=""><a href="{{ detailUrl }}">{{ teacher.shortName }}</a></td>
-                            <td class="text-end bg-light-hover">{{ diff }}</td>
-                            <td class="text-end text-muted">{{ teacher.LastDeputat != null and diff >= teacher.LastDeputat.threshold ? diff - teacher.LastDeputat.threshold : 0 }}</td>
-                            <td class="text-end actions">
-                                <a href="{{ viewUrl }}" class="btn btn-secondary"><i class="ti ti-table tk-text-primary"></i>Stundenkonto</a>
-                                <a href="{{ exportUrl }}" class="btn btn-secondary"><i class="ti ti-table-export text-success"></i>Monatsansicht exportieren</a>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="3" class="text-center">Keine Einträge vorhanden</td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="tab-pane" id="tab-decay">
-                <table id="" class="table table-custom datagrid align-middle">
-                    <thead>
-                    <tr>
-
-                        <th style="width: 200px">Lehrkraft</th>
-                        <th style="width: 200px" class="text-end bg-light-hover">Auszugleichen</th>
-                        <th class="text-end"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for teacher in teachers|sort((a, b) => a.shortName <=> b.shortName) |filter(e => e.countCurrentExpiringEntries > 0)%}
-                        {% set diff = teacher.countCurrentMonthOvertimeEntries %}
-                        {% if diff > 0 %}
-                        {% endif %}
-                        {% set filterParams = {
-                            'teacher': {
-                                'comparison': '=',
-                                'value': teacher.id
+                            {
+                                field: "decay",
+                                headerName: "Auszugleichen",
+                                cellDataType: 'number',
+                                filter: 'agSetColumnFilter',
+                                type: 'numericColumn',
+                                headerComponentParams: {
+                                    icon: "ti-alert-triangle",
+                                },
+                                cellRenderer: params => {
+                                    let value = params.value;
+                                    if (value > 0) {
+                                        return '<span class="badge text-bg-warning">' + value + '</span>';
+                                    }
+                                    return value;
+                                },
                             },
-                            'incidentDateMonth' : "now"|date('n'),
-                            'incidentDateYear' : "now"|date('Y'),
-                        } %}
-                        {% set viewUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set detailRowUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('index')
-                            .set('filters', filterParams)
-                        %}
-                        {% set detailUrlB = ea_url()
-                            .setController('App\\Controller\\Admin\\TeacherCrudController')
-                            .setAction('detail')
-                            .set('entityId', teacher.id)
-                        %}
-                        {% set exportUrl = ea_url()
-                            .setController('App\\Controller\\Admin\\OvertimeEntryCrudController')
-                            .setAction('exportExcel')
-                            .set('filters', filterParams)
-                        %}
-                        {# 2. Klasse basierend auf dem Wert bestimmen #}
-                        {% set rowClass = diff < 0 ? 'is-critical' : (diff == 0 ? 'is-neutral' : 'is-warning') %}
+                            {
+                                field: "action",
+                                headerName: "",
+                                filter: false,
+                                type: 'numericColumn',
+                                suppressAutoSize: true,
+                                sortable: false,
+                                cellClass: 'bg-light-grid text-end',
+                                suppressMovable: true,
+                                resizable: false,
+                                lockPinned: true
+                            },
+                        ],
+                        defaultColDef: {
+                            flex: 1,
+                            focusedCell: false,
+                            headerComponentParams: {
+                                innerHeaderComponent: CustomInnerHeader,
+                            },
+                        },
+                        sideBar: {
+                            toolPanels: [
+                                {
+                                    id: "filters-new",
+                                    labelDefault: "Filter",
+                                    labelKey: "filters-new",
+                                    iconKey: "filter",
+                                    toolPanel: "agNewFiltersToolPanel",
+                                    minWidth: 180,
+                                    maxWidth: 400,
+                                    width: 250,
+                                },
+                            ],
+                            position: "right",
+                            defaultToolPanel: null,
+                        },
+                        enableFilterHandlers: true,
+                        suppressSetFilterByDefault: true,
+                        autoSizeStrategy: {
+                            type: "fitCellContents",
+                            defaultMaxWidth: 200,
+                            defaultMinWidth: 80,
+                        },
+                        suppressContextMenu: true,
+                        pagination: true,
+                        loading: true,
+                        paginationPageSize: 100,
+                        paginationPageSizeSelector: [10, 25, 50, 100],
+                        localeText: localeText,
+                        onGridReady: (params) => {
+                            const loader = document.getElementById('loader');
+                            if (loader) {
+                                loader.style.display = 'none';
+                            }
+                        }
+                    };
 
-                        <tr data-default-action-url="{{ detailRowUrl }}" role="link" tabindex="0" class="ea-clickable-row">
+                    const reportGrid = document.querySelector('#overtime-grid');
+                    let gridApi = createGrid(reportGrid, gridOptions);
 
-                            <td class=""><a href="{{ detailUrl }}">{{ teacher.shortName }}</a></td>
-                            <td class="text-end text-muted bg-light-hover">{{ teacher.countCurrentExpiringEntries }}</td>
-                            <td class="text-end actions">
-                                <a href="{{ viewUrl }}" class="btn btn-secondary"><i class="ti ti-table tk-text-primary"></i>Stundenkonto</a>
-                                <a href="{{ exportUrl }}" class="btn btn-secondary"><i class="ti ti-table-export text-success"></i>Monatsansicht exportieren</a>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="2" class="text-center">Keine Einträge vorhanden</td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+                    fetch("{{ url('admin_teacher_overtime') }}")
+                    //fetch("https://www.ag-grid.com/example-assets/space-mission-data.json")
+                        .then((response) => response.json())
+                        .then((data) => gridApi.setGridOption("rowData", data))
+                        .then(() => gridApi.setGridOption("loading", false));
+                </script>
             </div>
 
             <div class="tab-pane" id="tab-chart">

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f8b9d2df15083df256d7db0bb2ec9af5",
+    "content-hash": "c3e383123f51df36b991d2640a70b932",
     "packages": [
         {
             "name": "amphp/amp",
@@ -1036,16 +1036,16 @@
         },
         {
             "name": "btinet/untis-bundle",
-            "version": "1.0.8",
+            "version": "1.0.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/btinet/untis-bundle.git",
-                "reference": "fd38ee48f70580390c69567c9cfbec071e517d7f"
+                "reference": "1d39321f30ff868e41861bc1979bdfea444bad8d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/btinet/untis-bundle/zipball/fd38ee48f70580390c69567c9cfbec071e517d7f",
-                "reference": "fd38ee48f70580390c69567c9cfbec071e517d7f",
+                "url": "https://api.github.com/repos/btinet/untis-bundle/zipball/1d39321f30ff868e41861bc1979bdfea444bad8d",
+                "reference": "1d39321f30ff868e41861bc1979bdfea444bad8d",
                 "shasum": ""
             },
             "require": {
@@ -1065,9 +1065,9 @@
             "description": "Import GPU-Files from Untis.",
             "support": {
                 "issues": "https://github.com/btinet/untis-bundle/issues",
-                "source": "https://github.com/btinet/untis-bundle/tree/1.0.8"
+                "source": "https://github.com/btinet/untis-bundle/tree/1.0.10"
             },
-            "time": "2026-11-27T10:24:44+00:00"
+            "time": "2026-11-30T17:41:25+00:00"
         },
         {
             "name": "composer/pcre",

@@ -89,6 +89,12 @@ class OvertimeEntry
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $statistics = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $updatedTeacher = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $updatedTeacherId = null;
+
     public function __toString(): string
     {
         return (string) $this->id;
@@ -369,6 +375,30 @@ class OvertimeEntry
     public function setStatistics(?string $statistics): static
     {
         $this->statistics = $statistics;
+
+        return $this;
+    }
+
+    public function getUpdatedTeacher(): ?string
+    {
+        return $this->updatedTeacher;
+    }
+
+    public function setUpdatedTeacher(?string $updatedTeacher): static
+    {
+        $this->updatedTeacher = $updatedTeacher;
+
+        return $this;
+    }
+
+    public function getUpdatedTeacherId(): ?int
+    {
+        return $this->updatedTeacherId;
+    }
+
+    public function setUpdatedTeacherId(?int $updatedTeacherId): static
+    {
+        $this->updatedTeacherId = $updatedTeacherId;
 
         return $this;
     }

@@ -346,6 +346,8 @@ class OvertimeEntryCrudController extends AbstractCrudController
                     return sprintf('<a href="%s">%s</a>', $url, $value);
                 })
                 ->renderAsHtml(),
+            TextField::new('updatedTeacher')->hideOnDetail(),
+            NumberField::new('updatedTeacherId')->hideOnDetail(),
             DateField::new('incidentDate')->setTemplatePath('admin/overtime_entries/incident_date.html.twig'),
             TextField::new('class'),
             NumberField::new('courseHour'),

@@ -38,4 +38,5 @@ return [
     'htmx-ext-sse' => ['version' => '2.2.4'],
     'ag-grid-community' => ['version' => '36.3.0'],
     'ag-stack' => ['version' => '36.3.0'],
+    'ag-grid-enterprise' => ['version' => '36.3.0'],
 ];
