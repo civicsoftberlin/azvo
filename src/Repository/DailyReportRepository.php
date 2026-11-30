@@ -45,6 +45,7 @@ class DailyReportRepository extends ServiceEntityRepository
             ->groupBy('dr.date')
             ->having('MAX(dr.max) > 0')
             ->orderBy('dr.date', SortDirection::Descending)
+            ->setMaxResults(365)
             ->getQuery()
             ->getArrayResult();
     }

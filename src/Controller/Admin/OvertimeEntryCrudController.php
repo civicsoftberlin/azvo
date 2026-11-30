@@ -375,7 +375,7 @@ class OvertimeEntryCrudController extends AbstractCrudController
     {
         return $crud
             ->setDefaultRowAction(Crud::PAGE_DETAIL)
-            ->setPaginatorPageSize(100)
+            ->setPaginatorPageSize(200)
             ->overrideTemplates([
                 'crud/index' => 'admin/overtime_entries/index.html.twig',
                 'crud/detail' => 'admin/overtime_entries/detail.html.twig',
