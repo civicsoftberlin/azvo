@@ -304,7 +304,7 @@
                     <td class="text-end">{{ file.name|slice(-15, 10)|date('d.m.Y') }}</td>
                     <td class="text-end">{{ file.mtime|date('d.m.Y H:i') }} Uhr</td>
                     <td class="text-end actions">
-                        <a href="#" class="btn btn-secondary">
+                        <a href="{{ path('admin_report_export_sen', {'file': file.name }) }}" class="btn btn-secondary">
                             <div class="d-flex align-items-center gap-1">
                                 {{ include('component/berlin.html.twig', { class: 'tk-text-primary' }) }}
                                 Export Ausfallstatistik

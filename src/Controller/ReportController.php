@@ -10,6 +10,8 @@ use App\Service\DirectoryService;
 use App\Type\ReportTemplateUploadType;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Exception;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -18,6 +20,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints\GreaterThan;
@@ -303,5 +307,83 @@ class ReportController extends AbstractController
         }
 
         return $this->file($filePath, $safeFilename);
+    }
+
+    #[Route('/{file}/export/sen', name: 'export_sen', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function exportBerlinStatistics(string $file, #[Autowire('%kernel.project_dir%')] string $projectDir): StreamedResponse
+    {
+        $safeFilename = basename($file);
+        $filePath = $this->reportDirPath . '/' . $safeFilename;
+        $realReportDir = realpath($this->reportDirPath);
+        $realFilePath = realpath($filePath);
+
+        $configFile = $projectDir. '/config/report.json';
+        $config = file_exists($configFile)
+            ? json_decode(file_get_contents($configFile), true)
+            : [
+                'substituted' => 'O',
+                'special' => 'L',
+                'merged' => 'K',
+                'cancelled' => 'E',
+                'not_ill' => 'I',
+                'total' => 'G',
+                'row_offset' => 0,
+                'page_index' => 3,
+            ];
+
+        $pageIndex = $config['page_index'];
+
+        if ($realFilePath === false || !str_starts_with($realFilePath, $realReportDir)) {
+            throw new \RuntimeException(sprintf('Datei nicht gefunden oder Zugriff verweigert: %s', $safeFilename));
+        }
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getSheet($pageIndex - 1);
+        $fp = fopen('Ausfallstatistik.csv', 'w');
+
+        $csvData = [
+            ['Feld', 'Wert'],
+            ['F100', $sheet->getCell('D26')->getCalculatedValue() ?? 0],
+            ['F101', $sheet->getCell('E26')->getCalculatedValue() ?? 0],
+            ['F102', $sheet->getCell('F26')->getCalculatedValue() ?? 0],
+            ['F103', $sheet->getCell('G26')->getCalculatedValue() ?? 0],
+            ['F104', $sheet->getCell('H26')->getCalculatedValue() ?? 0],
+            ['F105', $sheet->getCell('I26')->getCalculatedValue() ?? 0],
+            ['F106', $sheet->getCell('J26')->getCalculatedValue() ?? 0],
+            ['F201', $sheet->getCell('K26')->getCalculatedValue() ?? 0],
+            ['F202', $sheet->getCell('L26')->getCalculatedValue() ?? 0],
+            ['F203', $sheet->getCell('M26')->getCalculatedValue() ?? 0],
+            ['F204', $sheet->getCell('N26')->getCalculatedValue() ?? 0],
+            ['F205', $sheet->getCell('O26')->getCalculatedValue() ?? 0],
+            ['F206', $sheet->getCell('P26')->getCalculatedValue() ?? 0],
+        ];
+
+        // StreamedResponse statt BinaryFileResponse
+        $response = new StreamedResponse(function () use ($csvData) {
+            $fp = fopen('php://output', 'w');
+
+            // Detail-Tipp: UTF-8 BOM schreiben, damit der deutsche Excel-Import
+            // Umlaute (ä, ö, ü) korrekt erkennt, falls die Daten welche enthalten.
+            fwrite($fp, "\xEF\xBB\xBF");
+
+            foreach ($csvData as $fields) {
+                // implode ist der einzig sichere Weg für "kein Enclosure"
+                fwrite($fp, implode(';', $fields) . PHP_EOL);
+            }
+
+            fclose($fp);
+        });
+
+        // Header für den Download setzen
+        $downloadName = 'statistik.csv';
+        $disposition = $response->headers->makeDisposition(
+            ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+            $downloadName
+        );
+
+        $response->headers->set('Content-Disposition', $disposition);
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+
+        return $response;
     }
 }
