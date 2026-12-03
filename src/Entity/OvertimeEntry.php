@@ -68,7 +68,7 @@ class OvertimeEntry
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $hook = null;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $invalidatedAt = null;
 
     #[ORM\Column(length: 255, nullable: true)]

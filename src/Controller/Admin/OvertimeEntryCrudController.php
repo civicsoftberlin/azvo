@@ -44,6 +44,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Orm\EntityRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -259,9 +260,15 @@ class OvertimeEntryCrudController extends AbstractCrudController
     {
         // Daten nur auf der Index-Seite laden
         if (Crud::PAGE_INDEX === $responseParameters->get('pageName')) {
+            $filters = $this->getContext()->getRequest()->query->all('filters');
+            $fetchUrl = $this->adminUrlGenerator->setDashboard(DashboardController::class)
+                ->setRoute("admin_report_fetch_overtime")
+                ->set('filters', $filters)
+                ->generateUrl();
+            $responseParameters->set('fetch_url', $fetchUrl);
             $responseParameters->set('teachers', $this->teacherRepository->findAll());
             $responseParameters->set('page_title', 'Stundenkonto');
-            $filters = $this->getContext()->getRequest()->query->all('filters');
+
             $totalOvertime = "N/A";
             if (!empty($filters['teacher'])) {
                 $teacher = $this->teacherRepository->find($filters['teacher']['value']);
@@ -518,9 +525,15 @@ class OvertimeEntryCrudController extends AbstractCrudController
     }
 
 
+
+
     public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
     {
         $qb = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+
+        $qb->andWhere('1 = 0');
+
+        return $qb;
 
         $searchQuery = $searchDto->getQuery();
         if ($searchQuery) {

@@ -233,7 +233,7 @@
 
     const gridOptions = {
         theme: myTheme,
-        rowData: entitiesData,
+        rowData: [],
         animateRows: false,
         columnDefs: [
             {
@@ -442,6 +442,7 @@
             defaultMaxWidth: 240,
             defaultMinWidth: 80,
         },
+        loading: true,
         suppressContextMenu: true,
         pagination: true,
         paginationPageSize: 100,
@@ -456,7 +457,13 @@
     };
 
     const reportGrid = document.querySelector('#overtime-grid');
-    createGrid(reportGrid, gridOptions);
+    let gridApi = createGrid(reportGrid, gridOptions);
+
+    fetch("{{ fetch_url|raw }}")
+        //fetch("https://www.ag-grid.com/example-assets/space-mission-data.json")
+        .then((response) => response.json())
+        .then((data) => gridApi.setGridOption("rowData", data))
+        .then(() => gridApi.setGridOption("loading", false));
 </script>
     {% block delete_form %}
         {{ include('@EasyAdmin/crud/includes/_action_confirmation_modal.html.twig', with_context: false) }}

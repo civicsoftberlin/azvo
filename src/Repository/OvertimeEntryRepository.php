@@ -328,6 +328,64 @@ class OvertimeEntryRepository extends ServiceEntityRepository
         return $count > 0;
     }
 
+    public function findByCustomFilters(array $currentFilters): array
+    {
+        $qb = $this->createQueryBuilder('i');
+
+        // 1. Teacher-Filter
+        if (isset($currentFilters['teacher'])) {
+            $teacherValue = $currentFilters['teacher'];
+            $teacherId = is_array($teacherValue) ? ($teacherValue['value'] ?? null) : $teacherValue;
+
+            if ($teacherId) {
+                $qb->andWhere('i.teacher = :teacher')
+                    ->setParameter('teacher', $teacherId);
+            }
+        }
+
+        // 2. Datums-Filter (Hierarchisch: Day → Month → Year)
+        $hasYear = isset($currentFilters['incidentDateYear']);
+        $hasMonth = isset($currentFilters['incidentDateMonth']);
+        $hasDay = isset($currentFilters['incidentDateDay']);
+
+        if ($hasYear) {
+            $year = str_pad((int)$currentFilters['incidentDateYear'], 4, '0', STR_PAD_LEFT);
+
+            if ($hasDay) {
+                // Wenn Tag da ist, sind Monat und Jahr garantiert auch da
+                $month = str_pad((int)$currentFilters['incidentDateMonth'], 2, '0', STR_PAD_LEFT);
+                $day = str_pad((int)$currentFilters['incidentDateDay'], 2, '0', STR_PAD_LEFT);
+
+                $dateString = "{$year}-{$month}-{$day}";
+
+                $qb->andWhere('i.incidentDate = :dateExact')
+                    ->setParameter('dateExact', $dateString);
+
+            } elseif ($hasMonth) {
+                // Wenn Monat da ist, ist Jahr garantiert auch da
+                $month = str_pad((int)$currentFilters['incidentDateMonth'], 2, '0', STR_PAD_LEFT);
+
+                $dateString = "{$year}-{$month}-%";
+
+                $qb->andWhere('i.incidentDate LIKE :dateMonth')
+                    ->setParameter('dateMonth', $dateString);
+
+            } else {
+                // Nur Jahr
+                $dateString = "{$year}-%";
+
+                $qb->andWhere('i.incidentDate LIKE :dateYear')
+                    ->setParameter('dateYear', $dateString);
+            }
+        }
+
+        // Optional: Standard-Sortierung, damit die JSON-Ausgabe konsistent ist
+        $qb->orderBy('i.incidentDate', 'DESC')
+            ->addOrderBy('i.id', 'DESC');
+
+        return $qb->getQuery()->getResult();
+    }
+
     /**
      * @param Teacher $teacher
      * @param string $fromDate

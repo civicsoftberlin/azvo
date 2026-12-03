@@ -8,6 +8,7 @@ use App\Repository\DailyReportRepository;
 use App\Repository\OvertimeEntryRepository;
 use App\Service\DirectoryService;
 use App\Type\ReportTemplateUploadType;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Exception;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -18,6 +19,7 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -307,6 +309,78 @@ class ReportController extends AbstractController
         }
 
         return $this->file($filePath, $safeFilename);
+    }
+
+    #[Route('/fetch/overtime-entries', name: 'fetch_overtime', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function fetchJson(OvertimeEntryRepository $repository, AdminUrlGeneratorInterface $urlGenerator, Request $request): JsonResponse
+    {
+
+        $data = [];
+        $currentFilters = $request->query->all('filters');
+        $entries = $repository->findByCustomFilters($currentFilters);
+
+        $filters = [
+            'teacher' => [
+                'comparison' => '=',
+                'value' => ''
+            ],
+        ];
+
+        $filters = array_merge($filters, $currentFilters);
+        $updatedFilters = array_merge($filters, $currentFilters);
+
+        foreach ($entries as $entry) {
+
+            $filters['teacher']['value'] = $entry->getTeacher()->getId();
+            $teacherUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('index')
+                ->set('filters', $filters)
+                ->generateUrl();
+
+            $updatedFilters['teacher']['value'] = $entry->getUpdatedTeacherId();
+            $updatedTeacherUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('index')
+                ->set('filters', $updatedFilters)
+                ->generateUrl();
+
+            $dateUrlFilters = [
+                'incidentDateDay' => $entry->getIncidentDate()->format('j'),
+                'incidentDateMonth' => $entry->getIncidentDate()->format('n'),
+                'incidentDateYear' => $entry->getIncidentDate()->format('Y'),
+            ];
+            $dateUrlFilters = array_merge($dateUrlFilters, $currentFilters);
+            $dateUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('index')
+                ->set('filters', $dateUrlFilters)
+                ->generateUrl();
+
+            $data[] = [
+                'id'   => $entry->getId(),
+                'teacher' => [
+                    'id'   => $entry->getTeacher()->getId(),
+                    'name' => $entry->getTeacher()->getShortName(),
+                ],
+                'teacherUrl' => $teacherUrl,
+                'incidentDate' => $entry->getIncidentDate()->format('c'),
+                'untisType' => $entry->getUntisType(),
+                'courseHour' => $entry->getCourseHour(),
+                'class' => $entry->getClass(),
+                'reason' => $entry->getReason(),
+                'updatedTeacher' => $entry->getUpdatedTeacher() ?? '',
+                'updatedTeacherUrl' => $updatedTeacherUrl,
+                'untisComment' => $entry->getUntisComment() ?? '',
+                'amount' => $entry->getAmount(),
+                'expiresAt' => $entry->getExpiresAt()?->format('c'),
+                'invalidatedAt' => $entry->getInvalidatedAt()?->format('c'),
+                'url' => $dateUrl
+            ];
+        }
+
+        return $this->json($data);
     }
 
     #[Route('/{file}/export/sen', name: 'export_sen', methods: ['GET'])]
