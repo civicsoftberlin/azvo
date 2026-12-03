@@ -331,6 +331,11 @@ class ReportController extends AbstractController
         $updatedFilters = array_merge($filters, $currentFilters);
 
         foreach ($entries as $entry) {
+            $dateUrlFilters = [
+                'incidentDateDay' => $entry->getIncidentDate()->format('j'),
+                'incidentDateMonth' => $entry->getIncidentDate()->format('n'),
+                'incidentDateYear' => $entry->getIncidentDate()->format('Y'),
+            ];
 
             $filters['teacher']['value'] = $entry->getTeacher()->getId();
             $teacherUrl = $urlGenerator->setDashboard(DashboardController::class)
@@ -343,14 +348,10 @@ class ReportController extends AbstractController
             $updatedTeacherUrl = $urlGenerator->setDashboard(DashboardController::class)
                 ->setController(OvertimeEntryCrudController::class)
                 ->setAction('index')
-                ->set('filters', $updatedFilters)
+                ->set('filters', array_merge($dateUrlFilters, $updatedFilters))
                 ->generateUrl();
 
-            $dateUrlFilters = [
-                'incidentDateDay' => $entry->getIncidentDate()->format('j'),
-                'incidentDateMonth' => $entry->getIncidentDate()->format('n'),
-                'incidentDateYear' => $entry->getIncidentDate()->format('Y'),
-            ];
+
             $dateUrlFilters = array_merge($dateUrlFilters, $currentFilters);
             $dateUrl = $urlGenerator->setDashboard(DashboardController::class)
                 ->setController(OvertimeEntryCrudController::class)
