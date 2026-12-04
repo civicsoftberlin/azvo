@@ -3,6 +3,8 @@
 namespace App\Service;
 
 use App\Entity\TeacherDebutat;
+use DateTimeImmutable;
+use DateTimeInterface;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -37,9 +39,10 @@ class ExcelExportService
      * Die Ergebnisspalte wird über 'role' => 'result' in der Spaltenkonfiguration
      * bestimmt; fehlt die Markierung, wird die Spalte mit 'sum' => true verwendet.
      * Die Beschriftungen der Auswertungszeilen werden über alle Spalten links davon
-     * gemergt, der Wert steht in der Ergebnisspalte.
+     * gemergt, der Wert steht in der Ergebnisspalte. Spalten mit 'sortOrder' und
+     * optional 'sortDirection' (ASC/DESC) sortieren die Datenzeilen vor dem Schreiben.
      *
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      *
      * @return bool true, wenn die Summe die Pflichtstunden überschreitet
@@ -52,7 +55,7 @@ class ExcelExportService
     /**
      * Erstellt einen XLSX-Download-Stream mit Summenzeile und Formatierung.
      *
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      * @param string                                                                       $filename Dateiname ohne Endung
      * @param int|null                                                                     $threshold Pflichtstunden; ohne Wert entfallen die Auswertungszeilen
@@ -79,12 +82,13 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      */
     private function buildSheet(Worksheet $sheet, array $columns, array $rows, ?int $threshold, int $sum): bool
     {
         $this->writeHeader($sheet, $columns);
+        $rows = $this->sortRows($rows, $columns);
         $this->writeDataRows($sheet, $columns, $rows);
 
         $sheet->freezePane('A2');
@@ -180,7 +184,7 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string, type?: string}> $columns
+     * @param array<int, array{header: string, align?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      */
     private function writeHeader(Worksheet $sheet, array $columns): void
     {
@@ -198,7 +202,7 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string, type?: string}> $columns
+     * @param array<int, array{header: string, align?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      * @param array<int, array<int, mixed>>                                    $rows
      */
     private function writeDataRows(Worksheet $sheet, array $columns, array $rows): void
@@ -224,6 +228,119 @@ class ExcelExportService
                 );
             }
         }
+    }
+
+    /**
+     * Sortiert die Datenzeilen anhand der Spaltenkonfiguration. Spalten mit
+     * 'sortOrder' werden in aufsteigender Reihenfolge ihrer Ordnungszahl
+     * verglichen, 'sortDirection' bestimmt die Richtung (ASC/DESC).
+     *
+     * @param array<int, array<int, mixed>> $rows
+     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    private function sortRows(array $rows, array $columns): array
+    {
+        $sortColumns = [];
+
+        foreach ($columns as $index => $column) {
+            if (!isset($column['sortOrder'])) {
+                continue;
+            }
+
+            $sortColumns[] = [
+                'index' => $index,
+                'order' => (int) $column['sortOrder'],
+                'direction' => 'DESC' === strtoupper((string) ($column['sortDirection'] ?? 'ASC')) ? -1 : 1,
+            ];
+        }
+
+        if ($sortColumns === []) {
+            return $rows;
+        }
+
+        usort(
+            $sortColumns,
+            static fn (array $a, array $b): int => $a['order'] <=> $b['order'],
+        );
+
+        usort($rows, function (array $a, array $b) use ($sortColumns): int {
+            foreach ($sortColumns as $sortColumn) {
+                $valueA = $a[$sortColumn['index']] ?? null;
+                $valueB = $b[$sortColumn['index']] ?? null;
+                $isEmptyA = null === $valueA || '' === $valueA;
+                $isEmptyB = null === $valueB || '' === $valueB;
+
+                if ($isEmptyA || $isEmptyB) {
+                    if ($isEmptyA && $isEmptyB) {
+                        continue;
+                    }
+
+                    // Leere Werte stehen unabhängig von der Sortierrichtung am Ende.
+                    return $isEmptyA ? 1 : -1;
+                }
+
+                $comparison = $this->compareSortValues($valueA, $valueB);
+                if (0 !== $comparison) {
+                    return $comparison * $sortColumn['direction'];
+                }
+            }
+
+            return 0;
+        });
+
+        return $rows;
+    }
+
+    /**
+     * Vergleicht zwei Zellwerte für die Sortierung. Datumsangaben werden
+     * chronologisch und Zahlen numerisch verglichen, alles andere natürlich
+     * als Zeichenkette.
+     */
+    private function compareSortValues(mixed $valueA, mixed $valueB): int
+    {
+        if ($valueA instanceof DateTimeInterface && $valueB instanceof DateTimeInterface) {
+            return $valueA->getTimestamp() <=> $valueB->getTimestamp();
+        }
+
+        $timestampA = $this->parseSortableDate($valueA);
+        $timestampB = $this->parseSortableDate($valueB);
+
+        if (null !== $timestampA && null !== $timestampB) {
+            return $timestampA <=> $timestampB;
+        }
+
+        if (is_numeric($valueA) && is_numeric($valueB)) {
+            return (float) $valueA <=> (float) $valueB;
+        }
+
+        return strnatcasecmp((string) $valueA, (string) $valueB);
+    }
+
+    /**
+     * Erkennt die im Export verwendeten Datumsformate und liefert einen
+     * vergleichbaren Zeitstempel zurück.
+     */
+    private function parseSortableDate(mixed $value): ?int
+    {
+        if ($value instanceof DateTimeInterface) {
+            return $value->getTimestamp();
+        }
+
+        if (!is_string($value)) {
+            return null;
+        }
+
+        foreach (['d.m.Y', 'Y-m-d'] as $format) {
+            $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+
+            if ($date instanceof DateTimeImmutable && $date->format($format) === $value) {
+                return $date->getTimestamp();
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -278,7 +395,7 @@ class ExcelExportService
     /**
      * Ermittelt die Spalte, in der die Auswertungswerte stehen.
      *
-     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
+     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string, type?: string, sortOrder?: int|string, sortDirection?: string}> $columns
      */
     private function resolveResultIndex(array $columns): int
     {

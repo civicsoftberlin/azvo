@@ -179,9 +179,9 @@ class TeacherCrudController extends AbstractCrudController
         ;
         $columns = [
             ['header' => 'Lehrkraft', 'align' => 'left'],
-            ['header' => 'Datum', 'align' => 'left'],
+            ['header' => 'Datum', 'align' => 'left', 'sortOrder' => '1', 'sortDirection' => 'ASC'],
             ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
-            ['header' => 'Schulstunde', 'align' => 'right'],
+            ['header' => 'Schulstunde', 'align' => 'right', 'sortOrder' => '2', 'sortDirection' => 'ASC'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Untis-Kommentar', 'align' => 'left'],
             ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],

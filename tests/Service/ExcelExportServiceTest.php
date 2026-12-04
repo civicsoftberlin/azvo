@@ -100,6 +100,66 @@ final class ExcelExportServiceTest extends TestCase
         self::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('C2')->getDataType());
     }
 
+    public function testRowsAreSortedByConfiguredColumns(): void
+    {
+        $columns = [
+            ['header' => 'Datum', 'align' => 'left', 'sortOrder' => '1', 'sortDirection' => 'ASC'],
+            ['header' => 'Schulstunde', 'align' => 'right', 'sortOrder' => '2', 'sortDirection' => 'ASC'],
+            ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
+        ];
+
+        $sheet = $this->createSheet();
+        $this->service->createSheetContent(
+            $sheet,
+            $columns,
+            [
+                ['30.09.2026', 5, 1],
+                ['01.10.2026', 2, 2],
+                ['30.09.2026', 1, 3],
+                ['01.10.2026', 1, 4],
+            ],
+            new TeacherDebutat(),
+            10,
+        );
+
+        self::assertSame('30.09.2026', $sheet->getCell('A2')->getValue());
+        self::assertSame(1, $sheet->getCell('B2')->getValue());
+        self::assertSame('30.09.2026', $sheet->getCell('A3')->getValue());
+        self::assertSame(5, $sheet->getCell('B3')->getValue());
+        self::assertSame('01.10.2026', $sheet->getCell('A4')->getValue());
+        self::assertSame(1, $sheet->getCell('B4')->getValue());
+        self::assertSame('01.10.2026', $sheet->getCell('A5')->getValue());
+        self::assertSame(2, $sheet->getCell('B5')->getValue());
+    }
+
+    public function testRowsRespectDescendingSortDirection(): void
+    {
+        $columns = [
+            ['header' => 'Datum', 'align' => 'left', 'sortOrder' => '1', 'sortDirection' => 'ASC'],
+            ['header' => 'Schulstunde', 'align' => 'right', 'sortOrder' => '2', 'sortDirection' => 'DESC'],
+            ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
+        ];
+
+        $sheet = $this->createSheet();
+        $this->service->createSheetContent(
+            $sheet,
+            $columns,
+            [
+                ['30.09.2026', 1, 1],
+                ['01.10.2026', 1, 2],
+                ['30.09.2026', 5, 3],
+                ['01.10.2026', 2, 4],
+            ],
+            new TeacherDebutat(),
+            10,
+        );
+
+        self::assertSame(5, $sheet->getCell('B2')->getValue());
+        self::assertSame(1, $sheet->getCell('B3')->getValue());
+        self::assertSame(2, $sheet->getCell('B4')->getValue());
+        self::assertSame(1, $sheet->getCell('B5')->getValue());
+    }
+
     public function testClassColumnIsForcedToTextEvenWithoutTypeConfiguration(): void
     {
         $columns = [
