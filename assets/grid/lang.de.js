@@ -168,7 +168,8 @@ export const UNTIS_TYPE_TRANSLATIONS = {
     'R': 'Raumvertretung',
     'B': 'Pausenaufsichtsvertretung',
     '~': 'Lehrertausch',
-    'E': 'Klausur'
+    'E': 'Klausur',
+    '' : 'Vertretung'
 };
 
 /**

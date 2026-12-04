@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\TeacherDebutat;
+use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -14,517 +15,52 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExcelExportService
 {
+    private const ALIGNMENT_MAP = [
+        'left' => Alignment::HORIZONTAL_LEFT,
+        'center' => Alignment::HORIZONTAL_CENTER,
+        'right' => Alignment::HORIZONTAL_RIGHT,
+    ];
+
+    private const SUMMARY_FILL = [
+        'fillType' => Fill::FILL_SOLID,
+        'startColor' => ['argb' => 'FFE0E0E0'],
+    ];
+
+    /**
+     * Befüllt ein vorhandenes Arbeitsblatt mit Kopfzeile, Daten und Auswertungszeilen.
+     *
+     * Die Ergebnisspalte wird über 'role' => 'result' in der Spaltenkonfiguration
+     * bestimmt; fehlt die Markierung, wird die Spalte mit 'sum' => true verwendet.
+     * Die Beschriftungen der Auswertungszeilen werden über alle Spalten links davon
+     * gemergt, der Wert steht in der Ergebnisspalte.
+     *
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array<int, mixed>>                                                $rows
+     *
+     * @return bool true, wenn die Summe die Pflichtstunden überschreitet
+     */
     public function createSheetContent(Worksheet $sheet, array $columns, array $rows, TeacherDebutat $teacherDebutat, int $sum): bool
     {
-        $hasOvertime = false;
-        $alignmentMap = [
-            'left'   => Alignment::HORIZONTAL_LEFT,
-            'center' => Alignment::HORIZONTAL_CENTER,
-            'right'  => Alignment::HORIZONTAL_RIGHT,
-        ];
-
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-
-            $sheet->setCellValue($columnLetter . '1', $colConfig['header']);
-
-            $align = $alignmentMap[$colConfig['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT;
-
-            // Styling: Fett, spezifisches Alignment und heller grauer Hintergrund
-            $sheet->getStyle($columnLetter . '1')->applyFromArray([
-                'font' => ['bold' => true],
-                'alignment' => ['horizontal' => $align],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ],
-            ]);
-
-            // Spaltenbreite automatisch anpassen
-            $sheet->getColumnDimension($columnLetter)->setAutoSize(true);
-        }
-
-        // 2. Daten schreiben
-        $rowIndex = 2;
-        foreach ($rows as $row) {
-            foreach ($columns as $index => $colConfig) {
-                $columnLetter = Coordinate::stringFromColumnIndex($index + 1);
-                $value = $row[$index] ?? '';
-
-                $sheet->setCellValue($columnLetter . $rowIndex, $value);
-
-                $align = $alignmentMap[$colConfig['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT;
-                $sheet->getStyle($columnLetter . $rowIndex)->getAlignment()->setHorizontal($align);
-            }
-            $rowIndex++;
-        }
-
-        // 3. Summenzeile mit Formeln, "GESAMT" und Kreuzmuster hinzufügen
-        $hasRows = count($rows) > 0;
-        $firstDataRow = 2;
-        $lastDataRow = $hasRows ? (count($rows) + 1) : 1;
-        $sumRow = $lastDataRow + 1; // Die Zeile unter den Daten
-
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $cellAddress = $columnLetter . $sumRow;
-
-            // A) Wert für die Zelle bestimmen
-            if (!empty($colConfig['sum']) && $hasRows) {
-                // Automatische SUMME-Formel (z.B. =SUM(D2:D10))
-                $formula = sprintf('=SUM(%s%d:%s%d)', $columnLetter, $firstDataRow, $columnLetter, $lastDataRow);
-                $sheet->setCellValue($cellAddress, $formula);
-            }
-            if ($index === 5 && $hasRows) {
-                // Beschriftung in der ersten Spalte
-                $sheet->setCellValue($cellAddress, 'Zwischensumme:');
-            }
-
-            // B) Styling-Array aufbauen
-            $styleArray = [
-                'borders' => [
-                    'top' => [
-                        'borderStyle' => Border::BORDER_MEDIUM, // Dicke obere Trennlinie
-                        'color' => ['argb' => 'FF000000'],
-                    ],
-                ],
-                'alignment' => [
-                    'horizontal' => Alignment::HORIZONTAL_RIGHT
-                ]
-            ];
-
-            // C) Hintergrund / Muster für die Summenzeile
-            if ($hasRows && empty($colConfig['sum']) && $index !== 0) {
-                // Diagonales Kreuzmuster (Cross-Hatch) für leere Spalten
-                $styleArray['fill'] = [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ];
-            }
-            elseif ($index === 0 && $hasRows) {
-                // Solider grauer Hintergrund für das Wort "GESAMT"
-                $styleArray['fill'] = [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ];
-            }
-
-            // Styling auf die Zelle anwenden
-            $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-        }
-
-        // ==========================================
-        // B) DIE NEUE "SOLL (DEPUTAT)"-ZEILE
-        // ==========================================
-        if ($teacherDebutat !== null && $hasRows) {
-            $deputatRow = $sumRow + 1; // Direkt unter der GESAMT-Zeile
-
-            foreach ($columns as $index => $colConfig) {
-                $colIndex = $index + 1;
-                $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-                $cellAddress = $columnLetter . $deputatRow;
-
-                $value = '';
-                $styleArray = [
-                    'alignment' => ['horizontal' => $alignmentMap[$colConfig['align'] ?? 'left']],
-                    'color' => ['argb' => 'FF000000'],
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['argb' => 'FFE0E0E0'],
-                    ],
-                ];
-
-                if ($index === 5) {
-                    $value = 'Pflichtstunden:';
-                    $styleArray = [
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                        'color' => ['argb' => 'FF000000'],
-                        'fill' => [
-                            'fillType' => Fill::FILL_SOLID,
-                            'startColor' => ['argb' => 'FFE0E0E0'],
-                        ],
-                    ];
-                }
-
-                if ($index === 6) {
-                    // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                    // Beispiel: Basis-Stunden minus Ermäßigung
-                    $sollStunden = $teacherDebutat->getThreshold();
-                    $value = $sollStunden;
-                    $styleArray = [
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                    ];
-                }
-
-                $sheet->setCellValue($cellAddress, $value);
-                $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-            }
-
-            // weitere Zeile
-            $deputatRow = $sumRow + 2;
-
-            foreach ($columns as $index => $colConfig) {
-                $colIndex = $index + 1;
-                $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-                $cellAddress = $columnLetter . $deputatRow;
-
-                $value = '';
-                $styleArray = [
-                    'alignment' => ['horizontal' => $alignmentMap[$colConfig['align'] ?? 'left']],
-                    'color' => ['argb' => 'FF000000'],
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['argb' => 'FFE0E0E0'],
-                    ],
-                ];
-
-                if ($index === 0) {
-                    $value = 'Deputat:';
-                    $styleArray = [
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                        'fill' => [
-                            'fillType' => Fill::FILL_SOLID,
-                            'startColor' => ['argb' => 'FFE0E0E0'],
-                        ],
-                    ];
-                }
-                // 2. Ziel-Spalte: Hier z.B. die "Differenz"-Spalte (Index 6 in deinem vorherigen Array)
-                // ODER eine extra Spalte, die du dafür vorgesehen hast.
-                if ($index === 1) {
-                    // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                    // Beispiel: Basis-Stunden minus Ermäßigung
-                    $sollStunden = $teacherDebutat->getDebutat() - $teacherDebutat->getDiscount();
-                    $value = $sollStunden;
-                    $styleArray = [
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                    ];
-                }
-
-                if ($index === 5) {
-                    $value = 'Summe:';
-                    $styleArray = [
-                        'font' => ['bold' => true],
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                        'color' => ['argb' => 'FF000000'],
-                        'fill' => [
-                            'fillType' => Fill::FILL_SOLID,
-                            'startColor' => ['argb' => 'FFE0E0E0'],
-                        ],
-                    ];
-                }
-
-                if ($index === 6) {
-                    // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                    // Beispiel: Basis-Stunden minus Ermäßigung
-                    $letter = Coordinate::stringFromColumnIndex(7);
-                    $formula = sprintf('=IF(%s%d>=%s%d, %s%d-%s%d, 0)',
-                        $letter, $sumRow,
-                        $letter, $sumRow + 1,
-                        $letter, $sumRow,
-                        $letter, $sumRow + 1
-                    );
-                    $value = $formula;
-
-                    $styleArray = [
-                        'font' => ['bold' => true],
-                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                    ];
-                    $result = $sum - $teacherDebutat->getThreshold();
-                    if ($result > 0) {
-                        $styleArray = [
-                            'fill' => [
-                                'fillType' => Fill::FILL_SOLID,
-                                'startColor' => ['argb' => 'ffcdd2'],
-                            ],
-                        ];
-                        $hasOvertime = true;
-                    }
-                }
-                $sheet->setCellValue($cellAddress, $value);
-                $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-            }
-
-            // Optional: Eine dünne Trennlinie unter der gesamten Deputat-Zeile ziehen
-            $sheet->getStyle("A{$deputatRow}:{$columnLetter}{$deputatRow}")->applyFromArray([
-                'borders' => [
-                    'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['argb' => 'FF2C3E50']],
-                    'top' => [
-                        'borderStyle' => Border::BORDER_THIN, // Dicke obere Trennlinie
-                        'color' => ['argb' => 'FF2C3E50'],
-                    ],
-                ]
-            ]);
-        }
-
-        // 4. Nützliche Excel-Features aktivieren
-        // Kopfzeile einfrieren (Zeile 1 bleibt beim Scrollen fixiert)
-        $sheet->freezePane('A2');
-
-        // Auto-Filter NUR über die Datenzeilen (nicht über die GESAMT-Zeile)
-        if ($hasRows) {
-            $lastColLetter = Coordinate::stringFromColumnIndex(count($columns));
-            $sheet->setAutoFilter("A1:{$lastColLetter}{$lastDataRow}");
-        }
-        return $hasOvertime;
+        return $this->buildSheet($sheet, $columns, $rows, $teacherDebutat->getThreshold(), $sum);
     }
+
     /**
      * Erstellt einen XLSX-Download-Stream mit Summenzeile und Formatierung.
      *
-     * @param array  $columns  Konfigurations-Array für die Spalten. Struktur: ['header' => 'Name', 'align' => 'left|center|right', 'sum' => true/false]
-     * @param array  $rows     2D-Array mit den Daten
-     * @param string $filename Dateiname ohne Endung
-     * @return StreamedResponse
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array<int, mixed>>                                                $rows
+     * @param string                                                                       $filename Dateiname ohne Endung
+     * @param int|null                                                                     $threshold Pflichtstunden; ohne Wert entfallen die Auswertungszeilen
+     * @param int|null                                                                     $soll     Derzeit unbenutzt (Deputat-Zeile deaktiviert)
      */
-    public function createXlsxResponse(array $columns, array $rows, string $filename, int $sum, int $threshold, int $soll): StreamedResponse
+    public function createXlsxResponse(array $columns, array $rows, string $filename, int $sum, ?int $threshold = null, ?int $soll = null): StreamedResponse
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Export');
 
-        // Mapping für die Alignment-Strings zu PhpSpreadsheet Konstanten
-        $alignmentMap = [
-            'left'   => Alignment::HORIZONTAL_LEFT,
-            'center' => Alignment::HORIZONTAL_CENTER,
-            'right'  => Alignment::HORIZONTAL_RIGHT,
-        ];
+        $this->buildSheet($sheet, $columns, $rows, $threshold, $sum);
 
-        // 1. Header schreiben und formatieren
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-
-            $sheet->setCellValue($columnLetter . '1', $colConfig['header']);
-
-            $align = $alignmentMap[$colConfig['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT;
-
-            // Styling: Fett, spezifisches Alignment und heller grauer Hintergrund
-            $sheet->getStyle($columnLetter . '1')->applyFromArray([
-                'font' => ['bold' => true],
-                'alignment' => ['horizontal' => $align],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ],
-            ]);
-
-            // Spaltenbreite automatisch anpassen
-            $sheet->getColumnDimension($columnLetter)->setAutoSize(true);
-        }
-
-        // 2. Daten schreiben
-        $rowIndex = 2;
-        foreach ($rows as $row) {
-            foreach ($columns as $index => $colConfig) {
-                $columnLetter = Coordinate::stringFromColumnIndex($index + 1);
-                $value = $row[$index] ?? '';
-
-                $sheet->setCellValue($columnLetter . $rowIndex, $value);
-
-                $align = $alignmentMap[$colConfig['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT;
-                $sheet->getStyle($columnLetter . $rowIndex)->getAlignment()->setHorizontal($align);
-            }
-            $rowIndex++;
-        }
-
-        // 3. Summenzeile mit Formeln, "GESAMT" und Kreuzmuster hinzufügen
-        $hasRows = count($rows) > 0;
-        $firstDataRow = 2;
-        $lastDataRow = $hasRows ? (count($rows) + 1) : 1;
-        $sumRow = $lastDataRow + 1; // Die Zeile unter den Daten
-
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $cellAddress = $columnLetter . $sumRow;
-
-            // A) Wert für die Zelle bestimmen
-            if (!empty($colConfig['sum']) && $hasRows) {
-                // Automatische SUMME-Formel (z.B. =SUM(D2:D10))
-                $formula = sprintf('=SUM(%s%d:%s%d)', $columnLetter, $firstDataRow, $columnLetter, $lastDataRow);
-                $sheet->setCellValue($cellAddress, $formula);
-            }
-            if ($index === 5 && $hasRows) {
-                // Beschriftung in der ersten Spalte
-                $sheet->setCellValue($cellAddress, 'Zwischensumme:');
-            }
-
-            // B) Styling-Array aufbauen
-            $styleArray = [
-                'borders' => [
-                    'top' => [
-                        'borderStyle' => Border::BORDER_MEDIUM, // Dicke obere Trennlinie
-                        'color' => ['argb' => 'FF000000'],
-                    ],
-                ],
-                'alignment' => [
-                    'horizontal' => Alignment::HORIZONTAL_RIGHT
-                ]
-            ];
-
-            // C) Hintergrund / Muster für die Summenzeile
-            if ($hasRows && empty($colConfig['sum']) && $index !== 0) {
-                // Diagonales Kreuzmuster (Cross-Hatch) für leere Spalten
-                $styleArray['fill'] = [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ];
-            }
-            elseif ($index === 0 && $hasRows) {
-                // Solider grauer Hintergrund für das Wort "GESAMT"
-                $styleArray['fill'] = [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ];
-            }
-
-            // Styling auf die Zelle anwenden
-            $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-        }
-
-        // vorletze
-
-        $deputatRow = $sumRow + 1; // Direkt unter der GESAMT-Zeile
-
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $cellAddress = $columnLetter . $deputatRow;
-
-            $value = '';
-            $styleArray = [
-                'alignment' => ['horizontal' => $alignmentMap[$colConfig['align'] ?? 'left']],
-                'color' => ['argb' => 'FF000000'],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ],
-            ];
-
-            if ($index === 5) {
-                $value = 'Pflichtstunden:';
-                $styleArray = [
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                    'color' => ['argb' => 'FF000000'],
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['argb' => 'FFE0E0E0'],
-                    ],
-                ];
-            }
-
-            if ($index === 6) {
-                // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                // Beispiel: Basis-Stunden minus Ermäßigung
-                $sollStunden = $threshold;
-                $value = $sollStunden;
-                $styleArray = [
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                ];
-            }
-
-            $sheet->setCellValue($cellAddress, $value);
-            $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-        }
-
-        // letzte Zeile
-
-        $deputatRow = $sumRow + 2;
-
-        foreach ($columns as $index => $colConfig) {
-            $colIndex = $index + 1;
-            $columnLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $cellAddress = $columnLetter . $deputatRow;
-
-            $value = '';
-            $styleArray = [
-                'alignment' => ['horizontal' => $alignmentMap[$colConfig['align'] ?? 'left']],
-                'color' => ['argb' => 'FF000000'],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['argb' => 'FFE0E0E0'],
-                ],
-            ];
-
-            if ($index === 0) {
-                $value = 'Deputat:';
-                $styleArray = [
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['argb' => 'FFE0E0E0'],
-                    ],
-                ];
-            }
-            // 2. Ziel-Spalte: Hier z.B. die "Differenz"-Spalte (Index 6 in deinem vorherigen Array)
-            // ODER eine extra Spalte, die du dafür vorgesehen hast.
-            if ($index === 1) {
-                // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                // Beispiel: Basis-Stunden minus Ermäßigung
-                $sollStunden = $soll;
-                $value = $sollStunden;
-                $styleArray = [
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                ];
-            }
-
-            if ($index === 5) {
-                $value = 'Summe:';
-                $styleArray = [
-                    'font' => ['bold' => true],
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
-                    'color' => ['argb' => 'FF000000'],
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'startColor' => ['argb' => 'FFE0E0E0'],
-                    ],
-                ];
-            }
-
-            if ($index === 6) {
-                // HIER KANNST DU DEINE PRO-RATA-LOGIK EINBAUEN!
-                // Beispiel: Basis-Stunden minus Ermäßigung
-                $letter = Coordinate::stringFromColumnIndex(7);
-                $formula = sprintf('=IF(%s%d>=%s%d, %s%d-%s%d, 0)',
-                    $letter, $sumRow,
-                    $letter, $sumRow + 1,
-                    $letter, $sumRow,
-                    $letter, $sumRow + 1
-                );
-                $value = $formula;
-
-                $styleArray = [
-                    'font' => ['bold' => true],
-                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
-                ];
-                $result = $sum - $threshold;
-                if ($result > 0) {
-                    $styleArray = [
-                        'fill' => [
-                            'fillType' => Fill::FILL_SOLID,
-                            'startColor' => ['argb' => 'ffcdd2'],
-                        ],
-                    ];
-                    $hasOvertime = true;
-                }
-            }
-            $sheet->setCellValue($cellAddress, $value);
-            $sheet->getStyle($cellAddress)->applyFromArray($styleArray);
-        }
-
-        // 4. Nützliche Excel-Features aktivieren
-        // Kopfzeile einfrieren (Zeile 1 bleibt beim Scrollen fixiert)
-        $sheet->freezePane('A2');
-
-        // Auto-Filter NUR über die Datenzeilen (nicht über die GESAMT-Zeile)
-        if ($hasRows) {
-            $lastColLetter = Coordinate::stringFromColumnIndex(count($columns));
-            $sheet->setAutoFilter("A1:{$lastColLetter}{$lastDataRow}");
-        }
-
-
-        // 5. StreamedResponse für den direkten Download erstellen
         $response = new StreamedResponse(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
             $writer->save('php://output');
@@ -535,5 +71,221 @@ class ExcelExportService
         $response->headers->set('Cache-Control', 'max-age=0');
 
         return $response;
+    }
+
+    /**
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array<int, mixed>>                                                $rows
+     */
+    private function buildSheet(Worksheet $sheet, array $columns, array $rows, ?int $threshold, int $sum): bool
+    {
+        $this->writeHeader($sheet, $columns);
+        $this->writeDataRows($sheet, $columns, $rows);
+
+        $sheet->freezePane('A2');
+
+        if ($rows === []) {
+            return false;
+        }
+
+        $resultIndex = $this->resolveResultIndex($columns);
+        $resultLetter = Coordinate::stringFromColumnIndex($resultIndex + 1);
+        $labelEndLetter = Coordinate::stringFromColumnIndex($resultIndex);
+        $lastColumnLetter = Coordinate::stringFromColumnIndex(count($columns));
+        $firstDataRow = 2;
+        $lastDataRow = count($rows) + 1;
+
+        // Eine Leerzeile trennt Daten und Auswertung. LibreOffice erweitert den
+        // anonymen Datenbankbereich eines Autofilters beim Öffnen des Filter-
+        // Dropdowns sonst um direkt angrenzende, nicht leere Zeilen und würde
+        // die Auswertungszeilen mitfiltern.
+        $summaryRow = $lastDataRow + 2;
+
+        // Auto-Filter nur über die Datenzeilen, nicht über die Auswertungszeilen
+        $sheet->setAutoFilter(sprintf('A1:%s%d', $lastColumnLetter, $lastDataRow));
+
+        // 1. Zwischensumme der Ergebnisspalte
+        $this->writeSummaryRow(
+            sheet: $sheet,
+            row: $summaryRow,
+            label: 'Zwischensumme:',
+            resultLetter: $resultLetter,
+            labelEndLetter: $labelEndLetter,
+            lastColumnLetter: $lastColumnLetter,
+            value: sprintf('=SUM(%s%d:%s%d)', $resultLetter, $firstDataRow, $resultLetter, $lastDataRow),
+            rowStyle: [
+                'borders' => [
+                    'top' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['argb' => 'FF000000']],
+                ],
+            ],
+        );
+
+        if ($threshold === null) {
+            return false;
+        }
+
+        $thresholdRow = $summaryRow + 1;
+        $totalRow = $thresholdRow + 1;
+
+        // 2. Pflichtstunden
+        $this->writeSummaryRow(
+            sheet: $sheet,
+            row: $thresholdRow,
+            label: 'Pflichtstunden:',
+            resultLetter: $resultLetter,
+            labelEndLetter: $labelEndLetter,
+            lastColumnLetter: $lastColumnLetter,
+            value: $threshold,
+        );
+
+        $hasOvertime = ($sum - $threshold) > 0;
+
+        // 3. Summe = Überschuss über den Pflichtstunden
+        $this->writeSummaryRow(
+            sheet: $sheet,
+            row: $totalRow,
+            label: 'Summe:',
+            resultLetter: $resultLetter,
+            labelEndLetter: $labelEndLetter,
+            lastColumnLetter: $lastColumnLetter,
+            value: sprintf(
+                '=IF(%s%d>=%s%d, %s%d-%s%d, 0)',
+                $resultLetter,
+                $summaryRow,
+                $resultLetter,
+                $thresholdRow,
+                $resultLetter,
+                $summaryRow,
+                $resultLetter,
+                $thresholdRow,
+            ),
+            rowStyle: [
+                'font' => ['bold' => true],
+                'borders' => [
+                    'top' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF2C3E50']],
+                    'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['argb' => 'FF2C3E50']],
+                ],
+            ],
+            valueStyle: $hasOvertime ? [
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFCDD2']],
+            ] : [],
+        );
+
+        return $hasOvertime;
+    }
+
+    /**
+     * @param array<int, array{header: string, align?: string}> $columns
+     */
+    private function writeHeader(Worksheet $sheet, array $columns): void
+    {
+        foreach ($columns as $index => $column) {
+            $letter = Coordinate::stringFromColumnIndex($index + 1);
+
+            $sheet->setCellValue($letter . '1', $column['header']);
+            $sheet->getStyle($letter . '1')->applyFromArray([
+                'font' => ['bold' => true],
+                'alignment' => ['horizontal' => self::ALIGNMENT_MAP[$column['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT],
+                'fill' => self::SUMMARY_FILL,
+            ]);
+            $sheet->getColumnDimension($letter)->setAutoSize(true);
+        }
+    }
+
+    /**
+     * @param array<int, array{header: string, align?: string}> $columns
+     * @param array<int, array<int, mixed>>                     $rows
+     */
+    private function writeDataRows(Worksheet $sheet, array $columns, array $rows): void
+    {
+        foreach ($rows as $offset => $row) {
+            $rowNumber = $offset + 2;
+
+            foreach ($columns as $index => $column) {
+                $letter = Coordinate::stringFromColumnIndex($index + 1);
+
+                $sheet->setCellValue($letter . $rowNumber, $row[$index] ?? '');
+                $sheet->getStyle($letter . $rowNumber)->getAlignment()->setHorizontal(
+                    self::ALIGNMENT_MAP[$column['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT
+                );
+            }
+        }
+    }
+
+    /**
+     * Schreibt eine Auswertungszeile: Die Beschriftung wird über alle Spalten links
+     * der Ergebnisspalte gemergt, der Wert steht in der Ergebnisspalte.
+     *
+     * @param array<string, mixed> $rowStyle   Styling für die gesamte Zeile (Rahmen, Füllung, Schrift)
+     * @param array<string, mixed> $valueStyle Zusätzliches Styling für die Wert-Zelle
+     */
+    private function writeSummaryRow(
+        Worksheet $sheet,
+        int $row,
+        string $label,
+        string $resultLetter,
+        string $labelEndLetter,
+        string $lastColumnLetter,
+        int|float|string|null $value,
+        array $rowStyle = [],
+        array $valueStyle = [],
+    ): void {
+        $sheet->getStyle(sprintf('A%d:%s%d', $row, $lastColumnLetter, $row))->applyFromArray($rowStyle + [
+            'fill' => self::SUMMARY_FILL,
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+        ]);
+
+        $sheet->setCellValue('A' . $row, $label);
+        if ($labelEndLetter !== 'A') {
+            $sheet->mergeCells(sprintf('A%d:%s%d', $row, $labelEndLetter, $row));
+        }
+
+        $valueAddress = $resultLetter . $row;
+        $sheet->setCellValue($valueAddress, $value);
+        $sheet->getStyle($valueAddress)->applyFromArray(array_replace_recursive([
+            'fill' => ['fillType' => Fill::FILL_NONE],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+        ], $valueStyle));
+    }
+
+    /**
+     * Ermittelt die Spalte, in der die Auswertungswerte stehen.
+     *
+     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string}> $columns
+     */
+    private function resolveResultIndex(array $columns): int
+    {
+        $resultIndex = null;
+        $sumIndex = null;
+
+        foreach ($columns as $index => $column) {
+            if (($column['role'] ?? null) === 'result') {
+                if ($resultIndex !== null) {
+                    throw new InvalidArgumentException('Es darf nur eine Spalte mit \'role\' => \'result\' geben.');
+                }
+                $resultIndex = $index;
+            }
+
+            if (!empty($column['sum'])) {
+                if ($sumIndex !== null) {
+                    throw new InvalidArgumentException('Es darf nur eine Spalte mit \'sum\' => true geben; sie ist die Ergebnisspalte.');
+                }
+                $sumIndex = $index;
+            }
+        }
+
+        $resultIndex ??= $sumIndex;
+
+        if ($resultIndex === null) {
+            throw new InvalidArgumentException('Ergebnisspalte fehlt: Bitte eine Spalte mit \'role\' => \'result\' oder \'sum\' => true markieren.');
+        }
+        if ($resultIndex < 1) {
+            throw new InvalidArgumentException('Die Ergebnisspalte darf nicht die erste Spalte sein, da links davon die Beschriftung steht.');
+        }
+        if ($sumIndex !== null && $sumIndex !== $resultIndex) {
+            throw new InvalidArgumentException('Die Spalte mit \'sum\' => true muss die Ergebnisspalte sein.');
+        }
+
+        return $resultIndex;
     }
 }

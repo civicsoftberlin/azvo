@@ -184,7 +184,7 @@ class TeacherCrudController extends AbstractCrudController
             ['header' => 'Schulstunde', 'align' => 'right'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Untis-Kommentar', 'align' => 'left'],
-            ['header' => 'Differenz', 'align' => 'right', 'sum' => true],
+            ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
             ['header' => 'Systemkommentar', 'align' => 'left'],
             ['header' => 'ID', 'align' => 'left'],
             ['header' => 'ausgeglichen durch ID', 'align' => 'right'],

@@ -28,13 +28,13 @@ enum GpuSubstitutionType: string
     public function getGermanLabel(): string
     {
         return match ($this) {
-            self::Normal            => ' ',
+            self::Normal            => 'Vertretung',
             self::ShiftedTo         => 'Verlegt',
             self::ShiftedFrom       => 'Verlegt von',
             self::Exchange          => 'Tausch',
             self::Supervision       => 'Betreuung',
             self::SpecialOccurrence => 'Sondereinsatz',
-            self::Cancellation      => 'Ausfall',
+            self::Cancellation      => 'Entfall',
             self::Exemption         => 'Freisetzung',
             self::PartialExchange   => 'Teilvertretung',
             self::RoomExchange      => 'Raumvertretung',
