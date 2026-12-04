@@ -5,7 +5,9 @@ namespace App\Tests\Service;
 use App\Entity\TeacherDebutat;
 use App\Service\ExcelExportService;
 use InvalidArgumentException;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PHPUnit\Framework\TestCase;
 
@@ -73,6 +75,51 @@ final class ExcelExportServiceTest extends TestCase
         self::assertArrayHasKey('A4:B4', $sheet->getMergeCells());
         self::assertSame('=SUM(C2:C2)', $sheet->getCell('C4')->getValue());
         self::assertSame(1, $sheet->getCell('C5')->getValue());
+    }
+
+    public function testTextColumnsKeepNumericLookingValuesAsStrings(): void
+    {
+        $columns = [
+            ['header' => 'Lehrkraft', 'align' => 'left'],
+            ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
+            ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
+        ];
+
+        $sheet = $this->createSheet();
+        $this->service->createSheetContent(
+            $sheet,
+            $columns,
+            [['MUE', '7.1', 2]],
+            (new TeacherDebutat())->setThreshold(1),
+            2,
+        );
+
+        self::assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+        self::assertSame('7.1', $sheet->getCell('B2')->getValue());
+        self::assertSame(NumberFormat::FORMAT_TEXT, $sheet->getStyle('B2')->getNumberFormat()->getFormatCode());
+        self::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('C2')->getDataType());
+    }
+
+    public function testClassColumnIsForcedToTextEvenWithoutTypeConfiguration(): void
+    {
+        $columns = [
+            ['header' => 'Lehrkraft', 'align' => 'left'],
+            ['header' => 'Klasse', 'align' => 'left'],
+            ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
+        ];
+
+        $sheet = $this->createSheet();
+        $this->service->createSheetContent(
+            $sheet,
+            $columns,
+            [['MUE', '7.1', 2]],
+            (new TeacherDebutat())->setThreshold(1),
+            2,
+        );
+
+        self::assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+        self::assertSame('7.1', $sheet->getCell('B2')->getValue());
+        self::assertSame(NumberFormat::FORMAT_TEXT, $sheet->getStyle('B2')->getNumberFormat()->getFormatCode());
     }
 
     public function testFallsBackToSumColumnWhenRoleIsMissing(): void

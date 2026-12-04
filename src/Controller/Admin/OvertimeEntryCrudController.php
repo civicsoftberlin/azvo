@@ -42,6 +42,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Orm\EntityRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -438,7 +439,7 @@ class OvertimeEntryCrudController extends AbstractCrudController
             ['header' => 'Datum', 'align' => 'left'],
             ['header' => 'Typ', 'align' => 'left'],
             ['header' => 'Schulstunde', 'align' => 'right'],
-            ['header' => 'Klasse', 'align' => 'left'],
+            ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Text', 'align' => 'left'],
             ['header' => 'Differenz', 'align' => 'right', 'sum' => true],

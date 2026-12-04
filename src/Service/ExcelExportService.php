@@ -5,10 +5,12 @@ namespace App\Service;
 use App\Entity\TeacherDebutat;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -26,6 +28,9 @@ class ExcelExportService
         'startColor' => ['argb' => 'FFE0E0E0'],
     ];
 
+    private const COLUMN_TYPE_TEXT = 'text';
+    private const CLASS_HEADER = 'Klasse';
+
     /**
      * Befüllt ein vorhandenes Arbeitsblatt mit Kopfzeile, Daten und Auswertungszeilen.
      *
@@ -34,7 +39,7 @@ class ExcelExportService
      * Die Beschriftungen der Auswertungszeilen werden über alle Spalten links davon
      * gemergt, der Wert steht in der Ergebnisspalte.
      *
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      *
      * @return bool true, wenn die Summe die Pflichtstunden überschreitet
@@ -47,7 +52,7 @@ class ExcelExportService
     /**
      * Erstellt einen XLSX-Download-Stream mit Summenzeile und Formatierung.
      *
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      * @param string                                                                       $filename Dateiname ohne Endung
      * @param int|null                                                                     $threshold Pflichtstunden; ohne Wert entfallen die Auswertungszeilen
@@ -74,7 +79,7 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array{header: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
      * @param array<int, array<int, mixed>>                                                $rows
      */
     private function buildSheet(Worksheet $sheet, array $columns, array $rows, ?int $threshold, int $sum): bool
@@ -175,7 +180,7 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string}> $columns
+     * @param array<int, array{header: string, align?: string, type?: string}> $columns
      */
     private function writeHeader(Worksheet $sheet, array $columns): void
     {
@@ -193,8 +198,8 @@ class ExcelExportService
     }
 
     /**
-     * @param array<int, array{header: string, align?: string}> $columns
-     * @param array<int, array<int, mixed>>                     $rows
+     * @param array<int, array{header: string, align?: string, type?: string}> $columns
+     * @param array<int, array<int, mixed>>                                    $rows
      */
     private function writeDataRows(Worksheet $sheet, array $columns, array $rows): void
     {
@@ -203,13 +208,35 @@ class ExcelExportService
 
             foreach ($columns as $index => $column) {
                 $letter = Coordinate::stringFromColumnIndex($index + 1);
+                $value = $row[$index] ?? '';
 
-                $sheet->setCellValue($letter . $rowNumber, $row[$index] ?? '');
+                if ($this->isTextColumn($column)) {
+                    // "7.1" muss als Text gespeichert werden, sonst macht Excel bzw.
+                    // LibreOffice daraus je nach Ländereinstellung "7,1".
+                    $sheet->setCellValueExplicit($letter . $rowNumber, (string) $value, DataType::TYPE_STRING);
+                    $sheet->getStyle($letter . $rowNumber)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+                } else {
+                    $sheet->setCellValue($letter . $rowNumber, $value);
+                }
+
                 $sheet->getStyle($letter . $rowNumber)->getAlignment()->setHorizontal(
                     self::ALIGNMENT_MAP[$column['align'] ?? 'left'] ?? Alignment::HORIZONTAL_LEFT
                 );
             }
         }
+    }
+
+    /**
+     * Textspalten werden als echte Zeichenketten geschrieben. Neben der expliziten
+     * Markierung 'type' => 'text' wird auch die Klasse-Spalte automatisch erkannt,
+     * damit "7.1" nicht als Zahl "7,1" angezeigt wird.
+     *
+     * @param array{header?: string, type?: string} $column
+     */
+    private function isTextColumn(array $column): bool
+    {
+        return self::COLUMN_TYPE_TEXT === ($column['type'] ?? null)
+            || self::CLASS_HEADER === ($column['header'] ?? null);
     }
 
     /**
@@ -251,7 +278,7 @@ class ExcelExportService
     /**
      * Ermittelt die Spalte, in der die Auswertungswerte stehen.
      *
-     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string}> $columns
+     * @param array<int, array{header?: string, align?: string, sum?: bool, role?: string, type?: string}> $columns
      */
     private function resolveResultIndex(array $columns): int
     {

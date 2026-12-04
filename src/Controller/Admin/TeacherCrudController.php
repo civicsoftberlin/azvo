@@ -180,7 +180,7 @@ class TeacherCrudController extends AbstractCrudController
         $columns = [
             ['header' => 'Lehrkraft', 'align' => 'left'],
             ['header' => 'Datum', 'align' => 'left'],
-            ['header' => 'Klasse', 'align' => 'left'],
+            ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
             ['header' => 'Schulstunde', 'align' => 'right'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Untis-Kommentar', 'align' => 'left'],

@@ -322,7 +322,7 @@ class TeacherDebutatCrudController extends AbstractCrudController
             ['header' => 'Datum', 'align' => 'left'],
             ['header' => 'Typ', 'align' => 'left'],
             ['header' => 'Schulstunde', 'align' => 'right'],
-            ['header' => 'Klasse', 'align' => 'left'],
+            ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Text', 'align' => 'left'],
             ['header' => 'Differenz', 'align' => 'right', 'sum' => true, 'role' => 'result'],
