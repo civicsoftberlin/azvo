@@ -189,10 +189,10 @@ class TeacherDebutatCrudController extends AbstractCrudController
                 ->setIcon('ti ti-calendar'),
             FormField::addRow(),
             DateField::new('validFrom')
-                ->setColumns(1),
+                ->setColumns(6),
             DateField::new('invalidFrom')
                 ->setRequired(true)
-                ->setColumns(1),
+                ->setColumns(6),
 
             FormField::addFieldset('Settings')
                 ->setIcon('ti ti-settings'),
