@@ -443,7 +443,7 @@ class OvertimeEntryCrudController extends AbstractCrudController
             ['header' => 'Klasse', 'align' => 'left', 'type' => 'text'],
             ['header' => 'Grund', 'align' => 'left'],
             ['header' => 'Text', 'align' => 'left'],
-            ['header' => 'Differenz', 'align' => 'right', 'sum' => true],
+            ['header' => 'Wert', 'align' => 'right', 'sum' => true],
             ['header' => 'auszugleichen bis', 'align' => 'right'],
             ['header' => 'ausgeglichen am', 'align' => 'right'],
         ];
