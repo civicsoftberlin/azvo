@@ -220,9 +220,9 @@ class TeacherDebutatCrudController extends AbstractCrudController
         $entity->setDebutat(26);
         $entity->setDiscount(0);
         $entity->setThreshold(3);
-        $entity->setValidFrom(DateTime::createFromImmutable($startDate));
-        $entity->setValidFrom(DateTime::createFromImmutable($startDate));
-        $entity->setInvalidFrom(DateTime::createFromImmutable($endDate));
+        $entity->setValidFrom($startDate);
+        $entity->setValidFrom($startDate);
+        $entity->setInvalidFrom($endDate);
         $entity->setAutoAppend(true);
         $entity->setLeaves(false);
         return $entity;
