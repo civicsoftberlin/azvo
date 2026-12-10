@@ -479,6 +479,10 @@ class OvertimeEntryCrudController extends AbstractCrudController
                 continue;
             }
 
+            if ($entity->getComment() === 'DECAY' && $showCarryover) {
+                continue;
+            }
+
             $rows[] = [
                 $entity->getTeacherShortname(),
                 $entity->getIncidentDate() ? $entity->getIncidentDate()->format('d.m.Y') : '',
