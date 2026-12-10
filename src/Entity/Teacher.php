@@ -44,7 +44,7 @@ class Teacher
     /**
      * @var Collection<int, OvertimeEntry>
      */
-    #[ORM\OneToMany(targetEntity: OvertimeEntry::class, mappedBy: 'teacher')]
+    #[ORM\OneToMany(targetEntity: OvertimeEntry::class, mappedBy: 'teacher', cascade: ['remove'])]
     private Collection $overtimeEntries;
 
     public function __construct()
