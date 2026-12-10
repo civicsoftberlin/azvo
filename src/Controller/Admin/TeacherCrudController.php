@@ -104,10 +104,6 @@ class TeacherCrudController extends AbstractCrudController
             ->add(Crud::PAGE_INDEX, $showOvertimes)
 
             ->add(Crud::PAGE_DETAIL, $exportExcelAction)
-            ->remove(Crud::PAGE_INDEX, Action::BATCH_DELETE)
-            ->remove(Crud::PAGE_INDEX, Action::DELETE)
-            ->remove(Crud::PAGE_DETAIL, Action::DELETE)
-            ->remove(Crud::PAGE_DETAIL, Action::EDIT)
 
             ->update(Crud::PAGE_INDEX, Action::DETAIL, function (Action $action) {
                 return $action->setLabel('Details')->setIcon(('ti ti-school'))->setCssClass('icon-primary');
@@ -115,7 +111,6 @@ class TeacherCrudController extends AbstractCrudController
 
 
             //->add(Crud::PAGE_DETAIL, $showOvertimes)
-            ->remove(Crud::PAGE_INDEX, Action::EDIT)
             ->add(Crud::PAGE_EDIT, Action::SAVE_AND_ADD_ANOTHER)
             ;
     }
