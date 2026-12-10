@@ -36,7 +36,7 @@ class TeacherController extends AbstractController
         $teachers = $repository->findAll();
 
         foreach ($teachers as $teacher) {
-            $threshold = $teacher->getLastDeputat()->getThreshold();
+            $threshold = $teacher->getLastDeputat()?->getThreshold() ?: 0;
             $overtimeHours = $teacher->countCurrentMonthOvertimeEntries();
             $netto = 0;
 

@@ -24,6 +24,10 @@ security:
                 check_path: login
                 enable_csrf: true
 
+            stateless: false
+            json_login:
+                check_path: api_login
+
             logout:
                 path: logout
                 target: login
