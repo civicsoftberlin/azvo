@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Admin\DashboardController;
 use App\Controller\Admin\OvertimeEntryCrudController;
+use App\Controller\Admin\TeacherCrudController;
 use App\Repository\DailyReportRepository;
 use App\Repository\OvertimeEntryRepository;
 use App\Service\DirectoryService;
@@ -344,6 +345,11 @@ class ReportController extends AbstractController
                 ->set('filters', $filters)
                 ->generateUrl();
 
+            $detailUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(TeacherCrudController::class)
+                ->setAction('detail')
+                ->setEntityId($entry->getTeacher()->getId())->generateUrl();
+
             $updatedFilters['teacher']['value'] = $entry->getUpdatedTeacherId();
             $updatedTeacherUrl = $urlGenerator->setDashboard(DashboardController::class)
                 ->setController(OvertimeEntryCrudController::class)
@@ -366,6 +372,7 @@ class ReportController extends AbstractController
                     'name' => $entry->getTeacher()->getShortName(),
                 ],
                 'teacherUrl' => $teacherUrl,
+                'detail_url' => $detailUrl,
                 'incidentDate' => $entry->getIncidentDate()->format('c'),
                 'untisType' => $entry->getUntisType(),
                 'courseHour' => $entry->getCourseHour(),

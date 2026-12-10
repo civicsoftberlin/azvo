@@ -70,6 +70,8 @@ class TeacherController extends AbstractController
                 ->set('filters', $filter)
                 ->setEntityId($teacher->getId())->generateUrl();
 
+
+
             $teacherData[] = [
                 'incidentDate' => $startDate->format('c'),
                 'count' => $count,

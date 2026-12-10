@@ -266,6 +266,7 @@ class OvertimeEntryCrudController extends AbstractCrudController
                 ->setRoute("admin_report_fetch_overtime")
                 ->set('filters', $filters)
                 ->generateUrl();
+
             $responseParameters->set('fetch_url', $fetchUrl);
             $responseParameters->set('teachers', $this->teacherRepository->findAll());
             $responseParameters->set('page_title', 'Stundenkonto');
