@@ -161,6 +161,14 @@
                                 headerName: "Hat Deputat",
                                 type: 'boolean',
                                 filter: 'agSetColumnFilter',
+                                cellRenderer: params => {
+                                    let value = params.value;
+                                    if (value) {
+                                        return 'Ja';
+                                    } else {
+                                        return '<span class="badge text-bg-warning">Nein</span>';
+                                    }
+                                },
                                 headerComponentParams: {
                                     icon: "ti-time",
                                 },

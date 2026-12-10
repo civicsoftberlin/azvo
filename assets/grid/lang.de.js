@@ -162,6 +162,8 @@ export const localeText = {
     october: 'Oktober',
     november: 'November',
     december: 'Dezember',
+    true: 'Ja',
+    false: 'Nein',
 };
 
 /**
