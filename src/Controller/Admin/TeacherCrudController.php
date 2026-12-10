@@ -102,6 +102,8 @@ class TeacherCrudController extends AbstractCrudController
         return $actions
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
             ->add(Crud::PAGE_INDEX, $showOvertimes)
+            ->remove(Crud::PAGE_INDEX, Action::EDIT)
+            ->remove(Crud::PAGE_DETAIL, Action::DELETE)
 
             ->add(Crud::PAGE_DETAIL, $exportExcelAction)
 

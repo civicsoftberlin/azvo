@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Constants\Debutat;
 use App\Repository\TeacherRepository;
 use DateMalformedStringException;
+use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
@@ -158,7 +159,7 @@ class Teacher
             $endOfMonth = new \DateTimeImmutable('last day of this month 23:59:59');
         } else {
             $startOfMonth = $date;
-            $endOfMonth = $date->modify('last day of this month 23:59:59');
+            $endOfMonth = \DateTimeImmutable::createFromInterface($date)->modify('last day of this month 23:59:59');
         }
 
 
@@ -183,9 +184,9 @@ class Teacher
     /**
      * @throws DateMalformedStringException
      */
-    public function countCurrentMonthOvertimeEntries(?\DateTimeInterface $date = null): int
+    public function countCurrentMonthOvertimeEntries(?\DateTimeInterface $date = null, ?string $filter = null): int
     {
-        $entries = $this->getCurrentMonthOvertimeEntries($date);
+        $entries = $this->getCurrentMonthOvertimeEntries($date, $filter);
         $totalAmount = 0;
 
         foreach ($entries as $entry) {
@@ -198,11 +199,11 @@ class Teacher
     /**
      * @throws DateMalformedStringException
      */
-    public function countLastMonthOvertimeEntries(): int
+    public function countLastMonthOvertimeEntries(?string $filter = 'DECAY'): int
     {
         $entries = $this->getCurrentMonthOvertimeEntries(
             new \DateTimeImmutable('first day of last month'),
-            "DECAY"
+            $filter
         );
         $totalAmount = 0;
 

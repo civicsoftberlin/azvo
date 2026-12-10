@@ -4,8 +4,13 @@ namespace App\Controller;
 
 use App\Controller\Admin\DashboardController;
 use App\Controller\Admin\OvertimeEntryCrudController;
+use App\Controller\Admin\TeacherCrudController;
+use App\Entity\Teacher;
+use App\Repository\OvertimeEntryRepository;
 use App\Repository\TeacherRepository;
+use DateInterval;
 use DateMalformedStringException;
+use DateTime;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -16,6 +21,70 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class TeacherController extends AbstractController
 {
+
+    /**
+     * @throws DateMalformedStringException
+     */
+    #[Route('/{id}/details', name: 'details')]
+    public function teacherDetails(Teacher $teacher, AdminUrlGeneratorInterface $urlGenerator, OvertimeEntryRepository $repository): JsonResponse
+    {
+        $teacherData = [];
+        $deputat = $teacher->getLastDeputat() ?: null;
+
+        if (!$deputat) {
+            return new JsonResponse([]);
+        }
+        $startDate = DateTime::createFromImmutable($deputat->getValidFrom())->setTime(0, 0);
+        $endDate = $deputat->getInvalidFrom();
+
+        $threshold = $deputat->getThreshold();
+
+        while ($startDate < $endDate) {
+            $brutto = $teacher->countCurrentMonthOvertimeEntries($startDate, 'DECAY');
+
+            if ($brutto - $threshold > 0) {
+                $netto = $brutto - $threshold;
+            } else {
+                $netto = 0;
+            }
+
+            $count = $repository->countEntriesWithinMonth($startDate, $teacher);
+
+
+            $filter = [
+                'incidentDateMonth' => $startDate->format('n'),
+                'incidentDateYear' => $startDate->format('Y'),
+                'teacher' => [
+                    'comparison' => '=',
+                    'value' => $teacher->getId()
+                ],
+            ];
+            $url = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('index')
+                ->set('filters', $filter)->generateUrl();
+
+            $exportUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(OvertimeEntryCrudController::class)
+                ->setAction('exportExcel')
+                ->set('filters', $filter)
+                ->setEntityId($teacher->getId())->generateUrl();
+
+            $teacherData[] = [
+                'incidentDate' => $startDate->format('c'),
+                'count' => $count,
+                'brutto' => $brutto,
+                'netto' => $netto,
+                'action' => '',
+                'url' => $url,
+                'export_url' => $exportUrl
+            ];
+
+            $startDate->modify("+1 month");
+        }
+
+        return new JsonResponse($teacherData);
+    }
 
     /**
      * @throws DateMalformedStringException
@@ -48,14 +117,20 @@ class TeacherController extends AbstractController
             $url = $urlGenerator->setDashboard(DashboardController::class)
                 ->setController(OvertimeEntryCrudController::class)
                 ->setAction('index')
-                ->set('filters', $filter);
+                ->set('filters', $filter)->generateUrl();
+
+            $detailUrl = $urlGenerator->setDashboard(DashboardController::class)
+                ->setController(TeacherCrudController::class)
+                ->setAction('detail')
+                ->setEntityId($teacher->getId())->generateUrl();
 
             $teacherData[] = [
                 'name'   => $teacher->getShortName(),
                 'brutto' => $overtimeHours,
                 'netto'  => $netto,
                 'decay'  => $teacher->countCurrentExpiringEntries(),
-                'url'    => $url->generateUrl(),
+                'url'    => $url,
+                'detail_url'    => $detailUrl,
                 'action' => ''
             ];
         }

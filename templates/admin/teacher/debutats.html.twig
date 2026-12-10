@@ -29,7 +29,7 @@
                             <div>
                                 <select id="export-select" class="form-select form-select-sm" name="debutat" required="required" data-placeholder="Schuljahr auswählen...">
                                     <option value="" selected>Schuljahr auswählen ...</option>
-                                    {% for debutat in field.value %}
+                                    {% for debutat in entity.instance.teacherDebutats %}
                                         <option value="{{ debutat.id }}">
                                             {{ debutat.validFrom|date('d.m.Y') }} - {{ debutat.invalidFrom|date_modify('-1 day')|date('d.m.Y') }}
                                         </option>

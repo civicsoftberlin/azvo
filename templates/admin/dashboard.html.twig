@@ -16,10 +16,6 @@
 {% block main %}
     <div class="">
 
-        <div class="alert alert-secondary text-primary">
-            Mit <b>Klick</b> auf das <code>Lehrerkürzel</code> wird das Stundenkonto angezeigt. Die Buttons für das Stundenkonto wurden damit ersetzt.
-        </div>
-
         {% set successBadge = component('ea:Badge', { type: 'success', content: '4' }) %}
         <twig:ea:Tabs>
             <twig:ea:Tabs:Item paneId="tab-critical" label="Aktuelle Übersicht" icon="ti ti-clock" active/>
@@ -167,7 +163,10 @@
                                 type: 'numericColumn',
                                 suppressAutoSize: true,
                                 sortable: false,
-                                cellClass: 'bg-light-grid text-end',
+                                cellClass: 'bg-light-grid',
+                                cellRenderer: params => {
+                                    return '<a href="' + params.data.detail_url + '" class="btn btn-link">Details</a>';
+                                },
                                 suppressMovable: true,
                                 resizable: false,
                                 lockPinned: true

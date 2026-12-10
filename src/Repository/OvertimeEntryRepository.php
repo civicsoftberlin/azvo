@@ -409,6 +409,21 @@ class OvertimeEntryRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    public function countEntriesWithinMonth(DateTimeInterface $date, Teacher $teacher): int
+    {
+        $dateString = $date->format('Y-m');
+
+        return $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.incidentDate LIKE :date')
+            ->andWhere('e.teacher = :teacherId')
+            ->setParameter('date', "$dateString%")
+            ->setParameter('teacherId', $teacher->getId())
+            ->getQuery()
+            ->getSingleScalarResult();
+
+    }
+
 
 //    /**
 //     * @return OvertimeEntry[] Returns an array of OvertimeEntry objects
