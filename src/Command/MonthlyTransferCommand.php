@@ -130,6 +130,21 @@ class MonthlyTransferCommand extends Command
                 $carryOverEntry->setReason("Übertrag aus Vormonat");
                 $this->entityManager->persist($carryOverEntry);
             }
+            if ($totalAmount < 0) {
+                $discount = $teacher->getLastDeputat()?->getDiscount();
+                if ($discount and abs($totalAmount) - $discount > 0 and $endDate->modify("+1 day")->format('N') !== "1") {
+                    $carryOverEntry = new OvertimeEntry();
+                    $carryOverEntry->setTeacher($teacher);
+                    $carryOverEntry->setTeacherShortname($teacher->getShortName());
+                    $carryOverEntry->setAmount(-$discount);
+                    $carryOverEntry->setIncidentDate($endDate->modify("+1 day"));
+                    $carryOverEntry->setCourseHour(0);
+                    $carryOverEntry->setComment("CARRYOVER");
+                    $carryOverEntry->setExpiresAt($startDate->modify("+13 month")->modify('last day of this month'));
+                    $carryOverEntry->setReason("Übertrag aus Vormonat");
+                    $this->entityManager->persist($carryOverEntry);
+                }
+            }
         }
         $this->entityManager->flush();
     }
