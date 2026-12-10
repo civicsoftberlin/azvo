@@ -24,6 +24,27 @@
     <div class="list-group-item mb-3">
         <div class="mb-2">
             <div class="d-flex align-items-center gap-1 mb-2">
+                <i class="ti ti-table-import fs-4"></i>
+                <div class="tk-text-primary">Ermäßigungen berechnen</div>
+            </div>
+            <p class="text-muted small">Erstellt wöchentliche Hilfsbuchungen für die Ermäßigungen laut Deputat.</p>
+        </div>
+        <div class="my-2 px-3 rounded-3 code" id="target-reduce">
+            <pre><code id="reduce-target"></code></pre>
+        </div>
+        <div class="htmx-indicator mb-3" id="indicator-reduce">
+            <div class="progress"  role="progressbar" aria-label="Animated striped example" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="max-height: 4px;">
+                <div class="progress-bar tk-bg-primary progress-infinite"></div>
+            </div>
+        </div>
+        <div class="actions mb-3">
+            <button type="submit" hx-post="{{ path('admin_cron_weekly_reduce') }}"  hx-indicator="#indicator-reduce, #target-reduce"  hx-target="#reduce-target" class="btn btn-secondary">Prozess starten</button>
+        </div>
+    </div>
+
+    <div class="list-group-item mb-3">
+        <div class="mb-2">
+            <div class="d-flex align-items-center gap-1 mb-2">
                 <i class="ti ti-arrow-bar-to-right fs-4"></i>
                 <div class="tk-text-primary">Stundenüberträge erzeugen</div>
             </div>

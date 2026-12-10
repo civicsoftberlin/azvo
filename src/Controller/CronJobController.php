@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Console\StreamHtmlOutput;
+use DateMalformedStringException;
 use DateTime;
 use Exception;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
@@ -75,6 +76,41 @@ class CronJobController extends AbstractController
         $converter = new AnsiToHtmlConverter($theme);
         $content = $output->fetch();
         return new Response($converter->convert($content));
+    }
+
+    /**
+     * @throws DateMalformedStringException
+     * @throws Exception
+     */
+    #[Route('/reduction/weekly', name: 'weekly_reduce', methods: ['POST'])]
+    public function weeklyReduction(KernelInterface $kernel): Response
+    {
+        $today = new DateTime('today')->setTime(0, 0);
+        $startDate = new DateTime('august 1st')->setTime(0, 0);
+
+        if ($startDate > $today) {
+            $startDate->modify('-1 year');
+        }
+
+        $application = new Application($kernel);
+        $application->setAutoExit(false);
+        $input = new ArrayInput([
+            'command' => 'app:deputat:reduce',
+            'period' => $startDate->format('Y-m-d'),
+        ]);
+        $output = new BufferedOutput(
+            OutputInterface::VERBOSITY_NORMAL,
+            false
+        );
+
+        $application->run($input, $output);
+        $content = $output->fetch();
+        unset($output);
+        gc_collect_cycles();
+        $theme = new SolarizedXTermTheme();
+        $converter = new AnsiToHtmlConverter($theme);
+        return new Response($converter->convert($content));
+
     }
 
     /**

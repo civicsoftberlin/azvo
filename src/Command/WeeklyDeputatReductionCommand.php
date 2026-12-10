@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\OvertimeEntry;
+use App\Repository\OvertimeEntryRepository;
 use App\Repository\TeacherRepository;
 use App\Service\DateTimeService;
 use DateInterval;
@@ -27,6 +28,7 @@ class WeeklyDeputatReductionCommand extends Command
     public function __construct(
         private readonly TeacherRepository $teacherRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly OvertimeEntryRepository $overtimeEntryRepository,
     )
     {
         parent::__construct();
@@ -65,6 +67,13 @@ class WeeklyDeputatReductionCommand extends Command
             do {
                 if ($currentDate === null) {
                     $currentDate = $date;
+                }
+                if ($this->overtimeEntryRepository->findOneBy([
+                    'comment' => 'REDUCTION',
+                    'incidentDate' => $currentDate->format('Y-m-d'),
+                ])) {
+                    $currentDate = clone $currentDate->modify('+1 day');
+                    continue;
                 }
                 $this->doEach($currentDate);
                 $currentDate = clone $currentDate->modify('+1 day');
