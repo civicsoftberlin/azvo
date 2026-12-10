@@ -109,6 +109,12 @@ class TeacherController extends AbstractController
             $overtimeHours = $teacher->countCurrentMonthOvertimeEntries();
             $netto = 0;
 
+            if ($teacher->getLastDeputat()) {
+                $hasDeputat = true;
+            } else {
+                $hasDeputat = false;
+            }
+
             if ($overtimeHours >= $threshold) {
                 $netto = $overtimeHours - $threshold;
             }
@@ -130,6 +136,7 @@ class TeacherController extends AbstractController
                 'netto'  => $netto,
                 'decay'  => $teacher->countCurrentExpiringEntries(),
                 'url'    => $url,
+                'has_deputat'    => $hasDeputat,
                 'detail_url'    => $detailUrl,
                 'action' => ''
             ];
