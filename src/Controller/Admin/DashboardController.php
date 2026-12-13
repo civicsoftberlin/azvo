@@ -140,11 +140,11 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::section('Security');
         $currentUser = $this->getUser();
         if ($currentUser instanceof User && null !== $currentUser->getId()) {
-            yield MenuItem::linkTo(ChangePasswordCrudController::class, 'Passwort ändern', 'ti ti-lock text-warning')
+            yield MenuItem::linkTo(ChangePasswordCrudController::class, 'Passwort ändern', 'ti ti-lock text-primary')
                 ->setAction(Crud::PAGE_EDIT)
                 ->setEntityId($currentUser->getId());
         }
-        yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key text-warning', 'admin_dashboard_passkeys');
+        yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key text-primary', 'admin_dashboard_passkeys');
 
     }
 
