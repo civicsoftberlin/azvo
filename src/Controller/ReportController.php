@@ -8,6 +8,7 @@ use App\Controller\Admin\TeacherCrudController;
 use App\Repository\DailyReportRepository;
 use App\Repository\OvertimeEntryRepository;
 use App\Service\DirectoryService;
+use App\Service\ReportStatisticsService;
 use App\Type\ReportTemplateUploadType;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
@@ -50,7 +51,12 @@ class ReportController extends AbstractController
     }
 
     #[Route('/', name: 'index')]
-    public function index(DirectoryService $directoryService, DailyReportRepository $reportRepository, AdminUrlGeneratorInterface $urlGenerator): Response
+    public function index(
+        DirectoryService $directoryService,
+        DailyReportRepository $reportRepository,
+        AdminUrlGeneratorInterface $urlGenerator,
+        ReportStatisticsService $reportStatisticsService,
+    ): Response
     {
         $fileList = $directoryService->readDirectoryContents($this->reportDirPath);
         $reportList = $reportRepository->findAllGroupedByDate();
@@ -141,6 +147,7 @@ class ReportController extends AbstractController
                 ])
                 ->generateUrl();
         }
+        $statistics = $reportStatisticsService->getSchoolYearStatistics($reportList);
 
         return $this->render('report/index.html.twig', [
             'icon' => "chart-bar",
@@ -149,6 +156,10 @@ class ReportController extends AbstractController
             'reports' => $reportList,
             'report_json' => json_encode($reportList),
             'form' => $form->createView(),
+            'stat_ticks' => $statistics['ticks'],
+            'stat_week_ranges' => $statistics['weekRanges'],
+            'stat_data' => $statistics['data'],
+            'stat_max_value' => $statistics['maxValue'],
         ]);
     }
 

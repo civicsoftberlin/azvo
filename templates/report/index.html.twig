@@ -15,6 +15,7 @@
 {% block main %}
 <twig:ea:Tabs >
     <twig:ea:Tabs:Item paneId="tab-report" label="Tagesreport" icon="ti ti-chart-pie-3" active/>
+    <twig:ea:Tabs:Item paneId="tab-stats" label="Statistik" icon="ti ti-chart-bar"/>
     <twig:ea:Tabs:Item paneId="tab-chart" label="Export" icon="ti ti-file-type-xls"/>
     <div style="width: 5px; border-left:  var(--border-width) solid var(--form-tabs-border-color)" class="py-3 ms-auto"></div>
     <twig:ea:Tabs:Item paneId="tab-template" label="Vorlage" icon="ti ti-file"/>
@@ -281,6 +282,108 @@
                 createGrid(reportGrid, gridOptions);
             </script>
     </div>
+    <div class="tab-pane" id="tab-stats">
+        <div class="row g-3 align-items-stretch" style="height: calc(100vh - 250px);">
+            <div class="col-12">
+                <div class="card card-body rounded-0 h-100" style="background: var(--sidebar-bg);border: 0 solid var(--main-content-border-color);display: flex;flex-direction: column;">
+                    <h6 class="card-title">Anfallgründe und Maßnahmen</h6>
+                    <p class="card-subtitle mb-2 tk-text-primary">Wochen / Laufendes Schuljahr</p>
+                    <div style="flex: 1; min-height: 0;">
+                        <div id="my-chart" style="width: 100%; height: 100%; min-height: 450px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as echarts from 'echarts';
+
+        const timeData = {{ stat_ticks|json_encode|raw }};
+        const weekRanges = {{ stat_week_ranges|json_encode|raw }};
+        const ausfaelle = {{ stat_data.absences|json_encode|raw }};
+        const massnahmen = {{ stat_data.measures|json_encode|raw }};
+        const maxValue = {{ stat_max_value|json_encode|raw }};
+
+        const chart = echarts.init(document.getElementById('my-chart'));
+
+        chart.setOption({
+            xAxis: [
+                { type: 'category', boundaryGap: true, axisLine: { onZero: false }, data: timeData, position: 'bottom' },
+                {
+                    gridIndex: 1,
+                    type: 'category',
+                    boundaryGap: true,
+                    axisLine: { show: false },
+                    axisTick: { show: false },
+                    axisLabel: { show: false },
+                    splitLine: { show: false },
+                    data: timeData,
+                    position: 'bottom'
+                }
+            ],
+            yAxis: [
+                { type: 'value', min: 0, max: maxValue },
+                { gridIndex: 1, type: 'value', min: 0, max: maxValue, inverse: true }
+            ],
+            axisPointer: {
+                link: [{ xAxisIndex: 'all' }]
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    animation: true
+                },
+                formatter: (params) => {
+                    const tooltipParams = Array.isArray(params) ? params : [params];
+                    const weekRange = weekRanges[tooltipParams[0].dataIndex];
+                    const values = tooltipParams.map(({ marker, seriesName, value }) => `${marker}${seriesName}: ${value}`);
+
+                    return [`Woche vom ${weekRange.start} bis ${weekRange.end}`, ...values].join('<br/>');
+                }
+            },
+            legend: {
+                type: 'scroll',
+                top: 20
+            },
+            grid: [
+                { left: 50, right: 50, top: 55, height: '31%' },
+                { left: 50, right: 50, top: '50%', height: '31%' }
+            ],
+            series: [
+                { name: 'Krank', data: ausfaelle.ILL, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(224, 62, 76)' },
+                { name: 'Ausfall', data: ausfaelle.CANCELLED, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(255, 145, 77)' },
+                { name: 'Veranstaltung', data: ausfaelle.EVENT, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(180, 72, 124)' },
+                { name: 'Fortbildung', data: ausfaelle.TRAINING, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(133, 87, 190)' },
+                { name: 'Zusammenlegung', data: massnahmen.MERGED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(255, 191, 0)' },
+                { name: 'Sondereinsatz', data: massnahmen.SPECIAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(73, 155, 110)' },
+                { name: 'Mehrarbeit', data: massnahmen.ADDITIONAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(54, 133, 190)' },
+                { name: 'Vertretung', data: massnahmen.SUBSTITUTED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(73, 91, 150)' }
+            ].map(series => ({
+                ...series,
+                type: 'line',
+                symbolSize: 6,
+                areaStyle: { opacity: 0.3 },
+                emphasis: { focus: 'series' }
+            }))
+        });
+
+        window.addEventListener('resize', () => chart.resize());
+
+        document.addEventListener('DOMContentLoaded', () => {
+            chart.resize();
+        });
+
+        const tab = document.querySelector('#tablist-tab-stats')
+
+        tab.addEventListener('click', event => {
+            setTimeout(() => {
+                chart.resize();
+            }, 0);
+        })
+    </script>
+
+
     <div class="tab-pane" id="tab-chart">
 
         <table class="table table-custom datagrid align-middle">

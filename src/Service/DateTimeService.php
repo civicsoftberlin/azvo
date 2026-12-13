@@ -117,4 +117,30 @@ class DateTimeService
         return $count;
     }
 
+    public static function getSchoolYearWeekTicks(DateTimeImmutable $today = new DateTimeImmutable('today')): array
+    {
+        $schoolYearStart = self::getSchoolYearStart($today);
+        $schoolYearEnd = $schoolYearStart->modify('+1 year -1 day');
+        $weekStart = $schoolYearStart->modify('monday this week');
+        $weeks = [];
+
+        while ($weekStart <= $schoolYearEnd) {
+            $weekNumber = $weekStart->format('W');
+            $weeks[] = $weekNumber === '01' ? $weekStart->format('o') : $weekNumber;
+            $weekStart = $weekStart->modify('+1 week');
+        }
+
+        return $weeks;
+    }
+
+    public static function getSchoolYearStart(DateTimeImmutable $today = new DateTimeImmutable('today')): DateTimeImmutable
+    {
+        $schoolYearStart = new DateTimeImmutable(sprintf('%04d-08-01', $today->format('Y')));
+        if ($today < $schoolYearStart) {
+            $schoolYearStart = $schoolYearStart->modify('-1 year');
+        }
+
+        return $schoolYearStart;
+    }
+
 }
