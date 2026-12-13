@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Entity\EntryType;
 use App\Entity\UntisImport;
+use App\Entity\User;
 use App\Repository\DailyReportRepository;
 use App\Repository\DailyReportTypeRepository;
 use App\Repository\OvertimeEntryRepository;
@@ -137,6 +138,12 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToRoute('Cron Jobs', 'ti ti-math-function', 'admin_cron_index');
 
         yield MenuItem::section('Security');
+        $currentUser = $this->getUser();
+        if ($currentUser instanceof User && null !== $currentUser->getId()) {
+            yield MenuItem::linkTo(ChangePasswordCrudController::class, 'Passwort ändern', 'ti ti-lock')
+                ->setAction(Crud::PAGE_EDIT)
+                ->setEntityId($currentUser->getId());
+        }
         yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key', 'admin_dashboard_passkeys');
 
     }

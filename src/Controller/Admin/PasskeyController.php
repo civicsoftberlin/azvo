@@ -26,6 +26,8 @@ class PasskeyController extends AbstractController
 
         return $this->render('admin/passkeys.html.twig', [
             'passkeys' => $passkeyCredentialRepository->findForUser($user),
+            'icon' => 'ti ti-key',
+            'page_title' => 'Passkeys verwalten',
         ]);
     }
 
