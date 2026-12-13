@@ -111,6 +111,7 @@ class ChangePasswordCrudController extends AbstractCrudController
         }
 
         $entityInstance->setPassword($this->passwordHasher->hashPassword($entityInstance, $entityInstance->getPassword()));
+        $this->addFlash("success", "Passwort wurde erfolgreich aktualisiert.");
 
         parent::updateEntity($entityManager, $entityInstance);
     }
