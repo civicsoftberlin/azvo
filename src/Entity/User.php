@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_USER_WEBAUTHN_HANDLE', fields: ['webauthnUserHandle'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -21,6 +22,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(length: 180)]
     private ?string $username = null;
+
+    #[ORM\Column(length: 32)]
+    private string $webauthnUserHandle;
 
     /**
      * @var list<string> The user roles
@@ -42,6 +46,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function __construct()
     {
+        $this->webauthnUserHandle = bin2hex(random_bytes(16));
         $this->overtimeEntries = new ArrayCollection();
     }
 
@@ -53,6 +58,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getWebauthnUserHandle(): string
+    {
+        return $this->webauthnUserHandle;
     }
 
     public function getUsername(): ?string

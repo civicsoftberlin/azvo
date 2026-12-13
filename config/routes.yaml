@@ -9,3 +9,7 @@
 
 controllers:
     resource: routing.controllers
+
+webauthn:
+    resource: routes/webauthn_routes.yaml
+    type: yaml

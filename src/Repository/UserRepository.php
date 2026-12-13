@@ -8,11 +8,13 @@ use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
+use Webauthn\Bundle\Repository\PublicKeyCredentialUserEntityRepositoryInterface;
+use Webauthn\PublicKeyCredentialUserEntity;
 
 /**
  * @extends ServiceEntityRepository<User>
  */
-class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
+class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface, PublicKeyCredentialUserEntityRepositoryInterface
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -31,6 +33,40 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $user->setPassword($newHashedPassword);
         $this->getEntityManager()->persist($user);
         $this->getEntityManager()->flush();
+    }
+
+    public function findOneByUsername(string $username): ?PublicKeyCredentialUserEntity
+    {
+        $user = $this->findOneBy(['username' => $username]);
+
+        return $user instanceof User ? $this->createPublicKeyCredentialUserEntity($user) : null;
+    }
+
+    public function findOneByUserHandle(string $userHandle): ?PublicKeyCredentialUserEntity
+    {
+        $user = $this->findUserByWebauthnUserHandle($userHandle);
+
+        return $user === null ? null : $this->createPublicKeyCredentialUserEntity($user);
+    }
+
+    public function findUserByWebauthnUserHandle(string $userHandle): ?User
+    {
+        if (strlen($userHandle) !== 32 || !ctype_xdigit($userHandle)) {
+            return null;
+        }
+
+        $user = $this->findOneBy(['webauthnUserHandle' => $userHandle]);
+
+        return $user instanceof User ? $user : null;
+    }
+
+    private function createPublicKeyCredentialUserEntity(User $user): PublicKeyCredentialUserEntity
+    {
+        return PublicKeyCredentialUserEntity::create(
+            $user->getUserIdentifier(),
+            $user->getWebauthnUserHandle(),
+            $user->getUserIdentifier(),
+        );
     }
 
 //    /**

@@ -1,0 +1,31 @@
+# Please see the following page for more information: https://webauthn-doc.spomky-labs.com/the-webauthn-server/the-symfony-way#configuration
+
+webauthn:
+    credential_repository: App\Repository\PasskeyCredentialRepository
+    user_repository: App\Repository\UserRepository
+    allowed_origins: ['%env(resolve:WEBAUTHN_ALLOWED_ORIGIN)%']
+    counter_checker: App\Security\PasskeyCounterChecker
+    creation_profiles:
+        default:
+            rp:
+                name: '%env(RELYING_PARTY_NAME)%' # Please adapt the env file with the correct relaying party ID or set null
+                id: '%env(RELYING_PARTY_ID)%' # Please adapt the env file with the correct relaying party ID or set null
+            authenticator_selection_criteria:
+                resident_key: required
+                user_verification: required
+    request_profiles:
+        default:
+            rp_id: '%env(RELYING_PARTY_ID)%' # Please adapt the env file with the correct relaying party ID or set null
+            user_verification: required
+    client_override_policy:
+        resident_key:
+            enabled: false
+        attestation_conveyance:
+            enabled: false
+    controllers:
+        enabled: true
+        creation:
+            add_passkey:
+                options_path: /admin/passkeys/add/options
+                result_path: /admin/passkeys/add/result
+                user_entity_guesser: Webauthn\Bundle\Security\Guesser\CurrentUserEntityGuesser

@@ -6,6 +6,7 @@ import * as echarts from 'echarts';
 import "htmx.org";
 import "htmx-ext-sse";
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
+import './passkey.js';
 /*
  * Welcome to your app's main JavaScript file!
  *

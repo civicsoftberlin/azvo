@@ -136,6 +136,9 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::section('Funktionen');
         yield MenuItem::linkToRoute('Cron Jobs', 'ti ti-math-function', 'admin_cron_index');
 
+        yield MenuItem::section('Security');
+        yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key', 'admin_dashboard_passkeys');
+
     }
 
     public function configureAssets(): Assets

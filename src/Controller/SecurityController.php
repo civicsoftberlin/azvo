@@ -15,7 +15,7 @@ class SecurityController extends AbstractController
         $error = $authenticationUtils->getLastAuthenticationError();
         $lastUsername = $authenticationUtils->getLastUsername();
 
-        return $this->render('@EasyAdmin/page/login.html.twig', [
+        return $this->render('security/login.html.twig', [
             // parameters usually defined in Symfony login forms
             'error' => $error,
             'last_username' => $lastUsername,
@@ -25,6 +25,8 @@ class SecurityController extends AbstractController
             'csrf_token_intention' => 'authenticate',
             'action' => $this->generateUrl('login'),
             'target_path' => $this->generateUrl('admin_dashboard'),
+            'passkey_options_url' => $this->generateUrl('webauthn.controller.security.main.request.options'),
+            'passkey_result_url' => $this->generateUrl('webauthn.controller.security.main.request.result'),
             'username_label' => 'Benutzername',
             'password_label' => 'Passwort',
             'sign_in_label' => 'Anmelden',
