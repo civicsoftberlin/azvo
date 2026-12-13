@@ -74,28 +74,14 @@
 
             <script type="module">
                 import { AllCommunityModule, ModuleRegistry }  from 'ag-grid-community';
-                ModuleRegistry.registerModules([AllCommunityModule]);
                 import { createGrid } from 'ag-grid-community';
+                import { AllEnterpriseModule } from "ag-grid-enterprise";
+                ModuleRegistry.registerModules([AllCommunityModule, AllEnterpriseModule]);
                 import { themeQuartz, iconSetQuartzLight } from 'ag-grid-community';
 
+                import {localeText, myTheme, getUntisTypeTranslation, naturalComparator, CustomInnerHeader} from "grid";
+
                 // to use myTheme in an application, pass it to the theme option
-                export const myTheme = themeQuartz
-                    .withPart(iconSetQuartzLight)
-                    .withParams({
-                        columnBorder: {
-                            style: "solid",
-                            color: "transparent",
-                            width: 0
-                        },
-                        fontFamily: "inherit",
-                        //foregroundColor: "#333333",
-                        headerBackgroundColor: "inherit",
-                        headerFontWeight: 400,
-                        sidePanelBorder: true,
-                        spacing: 8,
-                        wrapperBorder: false,
-                        wrapperBorderRadius: 0
-                    });
 
                 const formatDate = (dateStr) => {
                     const [year, month, day] = dateStr.split(' ')[0].split('-');
@@ -112,11 +98,15 @@
                     rowData: {{ report_json|raw }},
                     animateRows: false,
                     // Column Definitions: Defines the columns to be displayed.
+                    localeText: localeText,
+                    grandTotalRow: "pinnedBottom",
+                    calculatedColumns: true,
                     columnDefs: [
                         {
                             field: "DATE",
                             headerName: "Datum",
                             cellDataType: 'dateString',
+                            headerClass: "bg-light" ,
                             pinned: 'left',
                             lockPinned: true,
                             valueFormatter: (params) => {
@@ -129,11 +119,14 @@
                             },
                             cellRenderer: params => {
                                 // put the value in bold
-                                return '<a href="' + params.data.URL + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric'
-                                }) + '</a>';
+                                if (params.data) {
+                                    return '<a href="' + params.data.URL + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric'
+                                    }) + '</a>';
+                                }
+                                return 'SUMME';
                             },
                             filter: true,
                             cellClass: 'bg-light-grid border-start-0',
@@ -145,35 +138,42 @@
                                 {
                                     field: "ILL",
                                     headerName: "Krank",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.ILL) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "TRAINING",
                                     headerName: "Fortbildung",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.TRAINING) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "EVENT",
                                     headerName: "Veranstaltung",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.EVENT) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "CANCELLED",
                                     headerName: "Sonst. A.",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.CANCELLED) },
                                     filter: true,
                                     type: 'numericColumn',
                                     cellClass: 'border-end text-end',
+                                    aggFunc: 'sum',
+                                },
+                                {
+                                    field: 'totalA',
+                                    colId: "totalA",
+                                    headerName: "Summe",
+                                    filter: true,
+                                    type: 'numericColumn',
+                                    aggFunc: 'sum',
+                                    headerClass: "bg-light" ,
+                                    calculatedExpression: '=SUM([ILL],[TRAINING],[EVENT],[CANCELLED])',
+                                    cellClass: 'text-end bg-light-grid',
                                 },
                             ]
                         },
@@ -183,49 +183,56 @@
                                 {
                                     field: "MERGED",
                                     headerName: "Zusammengelegt",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.MERGED) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "SPECIAL",
                                     headerName: "Reserve",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.SPECIAL) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "ADDITIONAL",
                                     headerName: "Mehrarbeit",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.ADDITIONAL) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
                                 },
                                 {
                                     field: "SUBSTITUTED",
                                     headerName: "Sonst. M.",
-                                    cellDataType: 'number',
-                                    valueGetter: (params) => { return parseInt(params.data.SUBSTITUTED) },
                                     filter: true,
                                     type: 'numericColumn',
+                                    aggFunc: 'sum',
+                                },
+                                {
+                                    headerClass: "bg-light" ,
+                                    field: 'totalB',
+                                    colId: "totalB",
+                                    headerName: "Summe",
+                                    filter: true,
+                                    type: 'numericColumn',
+                                    aggFunc: 'sum',
+                                    calculatedExpression: 'SUM([MERGED],[SPECIAL],[ADDITIONAL],[SUBSTITUTED])',
+                                    cellClass: 'text-end bg-light-grid',
                                 },
                             ]
                         },
                         {
-                            field: "COUNT",
+                            colId: "total",
                             headerName: "Ausfall",
-                            cellDataType: 'number',
-                            valueGetter: p => parseInt(p.data.COUNT -  2 * p.data.MERGED - 2 * p.data.SPECIAL - 2 * p.data.ADDITIONAL - 2 * p.data.SUBSTITUTED),
                             filter: true,
                             type: 'numericColumn',
-                            cellClass: 'text-end bg-light-grid border-end-0',
+                            aggFunc: 'sum',
+                            calculatedExpression: '=[totalA]-[totalB]',
                             resizable: false,
                             suppressAutoSize: true
                         },
                     ],
+                    getRowId: (params) => String(params.data.rid),
                     defaultColDef: {
                         flex: 1,
                         focusedCell: false,
@@ -235,42 +242,34 @@
                         defaultMaxWidth: 200,
                         defaultMinWidth: 80,
                     },
+                    sideBar: {
+                        toolPanels: [
+                            {
+                                id: "filters-new",
+                                labelDefault: "Filter",
+                                labelKey: "filters-new",
+                                iconKey: "filter",
+                                toolPanel: "agNewFiltersToolPanel",
+                                minWidth: 180,
+                                maxWidth: 400,
+                                width: 250,
+                            },
+                            {
+                                id: "columns",
+                                labelDefault: "Spalten",
+                                labelKey: "columns",
+                                iconKey: "columns",
+                                toolPanel: "agColumnsToolPanel",
+                            },
+                        ],
+                        position: "right",
+                        defaultToolPanel: null,
+                    },
+                    enableFilterHandlers: true,
+                    suppressSetFilterByDefault: true,
                     pagination: true,
                     paginationPageSize: 10,
                     paginationPageSizeSelector: [10, 25, 50, 100],
-                    localeText: {
-                        noRowsToShow: 'Keine Daten vorhanden',
-                        noMatchingRows: 'Keine Daten vorhanden',
-                        loadingOoo: 'Laden...',
-                        filterOoo: 'Filter...',
-                        applyFilter: 'Filter anwenden',
-                        resetFilter: 'Filter zurücksetzen',
-                        equals: 'gleich',
-                        notEqual: 'ungleich',
-                        contains: 'enthält',
-                        notContains: 'enthält nicht',
-                        startsWith: 'beginnt mit',
-                        endsWith: 'endet mit',
-                        pageSizeSelectorLabel: 'Zeilen pro Seite:',
-                        page: 'Seite',
-                        of: 'von',
-                        next: 'Nächste',
-                        previous: 'Vorherige',
-                        first: 'Erste',
-                        last: 'Letzte',
-                        to: 'bis',
-                        blank: 'leer',
-                        notBlank: 'nicht leer',
-                        before: 'vor',
-                        after: 'nach',
-                        lessThan: 'weniger als',
-                        greaterThan: 'größer als',
-                        lessThanOrEqual: 'weniger als oder gleich',
-                        greaterThanOrEqual: 'größer als oder gleich',
-                        inRange: 'zwischen',
-                        inRangeStart: 'Von',
-                        inRangeEnd: 'Bis',
-                    },
                     onFirstDataRendered: (params) => {
                         const loader = document.getElementById('loader');
                         if (loader) {

@@ -235,23 +235,25 @@
         theme: myTheme,
         rowData: [],
         animateRows: false,
+        grandTotalRow: "pinnedBottom",
         columnDefs: [
             {
                 field: "teacher",
                 headerName: "Lehrkraft",
-                valueGetter: (params) => params.data.teacher.name ,
+                valueGetter: (params) => params.data?.teacher.name ?? '',
                 filter: 'agSetColumnFilter',
                 pinned: 'left',
                 lockPinned: true,
+                rowGroup: false,
                 sort: "asc",
                 headerComponentParams: {
                     icon: "ti-school",
                 },
                 cellRenderer: params => {
-                    if (params.data.detail_url) {
-                        return '<a href="' + params.data.detail_url + '" class="btn btn-link link-dark">' + params.value + '</a>';
+                    if (params.data?.detail_url) {
+                        return '<a href="' + params.data?.detail_url + '" class="btn btn-link link-dark">' + params.value + '</a>';
                     } else {
-                        return "";
+                        return '<span class="ps-2 fw-bold">SUMME</span>';
                     }
                 },
             },
@@ -260,6 +262,7 @@
                 headerName: "Datum",
                 cellDataType: 'dateString',
                 pinned: 'left',
+                aggFunc: 'date',
                 lockPinned: true,
                 sort: "desc",
                 headerClass: "bg-light" ,
@@ -273,11 +276,15 @@
                 },
                 cellRenderer: params => {
                     // put the value in bold
-                    return '<a href="' + params.data.url + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric'
-                    }) + '</a>';
+                    if (params.data) {
+                        return '<a href="' + params.data.url + '" class="btn btn-link">' + new Date(params.value).toLocaleDateString('de-DE', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                        }) + '</a>';
+                    }
+                    return '';
+
                 },
                 filter: true,
                 cellClass: 'bg-light-grid',
@@ -294,7 +301,7 @@
                     {
                         field: "type",
                         headerName: "Typ",
-                        valueGetter: (params) => { return getUntisTypeTranslation(params.data.untisType) },
+                        valueGetter: (params) => { return getUntisTypeTranslation(params.data?.untisType ?? "") },
                         filter: 'agSetColumnFilter',
                         headerComponentParams: {
                             icon: "ti-category",
@@ -338,8 +345,8 @@
                             icon: "ti-school",
                         },
                         cellRenderer: params => {
-                            if (params.data.updatedTeacherUrl) {
-                                return '<a href="' + params.data.updatedTeacherUrl + '" class="btn btn-link">' + params.value + '</a>';
+                            if (params.data?.updatedTeacherUrl) {
+                                return '<a href="' + params.data?.updatedTeacherUrl + '" class="btn btn-link">' + params.value + '</a>';
                             } else {
                                 return "";
                             }
@@ -363,6 +370,7 @@
                     {
                         columnGroupShow: null,
                         field: "amount",
+                        aggFunc: "sum",
                         headerName: "Wert",
                         cellDataType: 'number',
                         filter: 'agSetColumnFilter',

@@ -30,7 +30,7 @@ class DailyReportRepository extends ServiceEntityRepository
 
     public function findAllGroupedByDate(): array
     {
-        return $this->createQueryBuilder('dr')
+        $result = $this->createQueryBuilder('dr')
             ->select('dr.date as DATE')
             ->addSelect('MAX(dr.max) AS COUNT')
             ->addSelect('SUM(CASE WHEN t.label = \'Krank\' THEN dr.amount ELSE 0 END) AS ILL')
@@ -48,6 +48,21 @@ class DailyReportRepository extends ServiceEntityRepository
             ->setMaxResults(365)
             ->getQuery()
             ->getArrayResult();
+
+        return array_map(static function (array $row): array {
+            return [
+                'DATE'       => $row['DATE'],
+                'COUNT'      => (int) $row['COUNT'],
+                'ILL'        => (int) $row['ILL'],
+                'CANCELLED'  => (int) $row['CANCELLED'],
+                'EVENT'      => (int) $row['EVENT'],
+                'TRAINING'   => (int) $row['TRAINING'],
+                'SUBSTITUTED'=> (int) $row['SUBSTITUTED'],
+                'SPECIAL'    => (int) $row['SPECIAL'],
+                'ADDITIONAL' => (int) $row['ADDITIONAL'],
+                'MERGED'     => (int) $row['MERGED'],
+            ];
+        }, $result);
     }
 
     /**

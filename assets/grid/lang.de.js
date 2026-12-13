@@ -236,7 +236,8 @@ export const myTheme = themeQuartz
         sidePanelBorder: true,
         spacing: 8,
         wrapperBorder: false,
-        wrapperBorderRadius: 0
+        wrapperBorderRadius: 0,
+        grandTotalRowBorder: { width: 1, color: "#2171b5" },
     });
 
 
