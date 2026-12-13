@@ -236,6 +236,37 @@
         rowData: [],
         animateRows: false,
         grandTotalRow: "pinnedBottom",
+        pivotMode: false,
+        toolbar: {
+            items: [
+                "agQuickFilterToolbarItem",
+                "separator",
+                "agFindToolbarItem",
+                'separator',
+                {
+                    label: 'Spalten anpassen',
+                    icon: 'maximize',
+                    alignment: 'right',
+                    action: (params) => params.api.sizeColumnsToFit(),
+                },
+            ],
+        },
+        rowNumbers: false,
+        autoGroupColumnDef: {
+            headerName: "Typ",
+            field: "type",
+            minWidth: 150,
+            pinned: 'left',
+            lockPinned: true,
+            cellRendererParams: {
+                suppressCount: true,
+            },
+            filter: "agGroupColumnFilter",
+            headerComponentParams: {
+                icon: "ti-category",
+            },
+        },
+        groupDefaultExpanded: 1,
         columnDefs: [
             {
                 field: "teacher",
@@ -244,7 +275,6 @@
                 filter: 'agSetColumnFilter',
                 pinned: 'left',
                 lockPinned: true,
-                rowGroup: false,
                 sort: "asc",
                 headerComponentParams: {
                     icon: "ti-school",
@@ -252,8 +282,6 @@
                 cellRenderer: params => {
                     if (params.data?.detail_url) {
                         return '<a href="' + params.data?.detail_url + '" class="btn btn-link link-dark">' + params.value + '</a>';
-                    } else {
-                        return '<span class="ps-2 fw-bold">SUMME</span>';
                     }
                 },
             },
@@ -262,9 +290,8 @@
                 headerName: "Datum",
                 cellDataType: 'dateString',
                 pinned: 'left',
-                aggFunc: 'date',
                 lockPinned: true,
-                sort: "desc",
+                sort: "asc",
                 headerClass: "bg-light" ,
                 valueFormatter: (params) => {
                     let value = new Date(params.value);
@@ -438,6 +465,13 @@
                     minWidth: 180,
                     maxWidth: 400,
                     width: 250,
+                },
+                {
+                    id: "columns",
+                    labelDefault: "Spalten",
+                    labelKey: "columns",
+                    iconKey: "columns",
+                    toolPanel: "agColumnsToolPanel",
                 },
             ],
             position: "right",

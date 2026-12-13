@@ -391,6 +391,7 @@ class OvertimeEntryCrudController extends AbstractCrudController
                 'crud/index' => 'admin/overtime_entries/index.html.twig',
                 'crud/detail' => 'admin/overtime_entries/detail.html.twig',
             ])
+            ->setSearchFields(null)
             ->setDefaultSort([
                 'teacher.shortName' => 'ASC',
                 'incidentDate' => 'ASC',
