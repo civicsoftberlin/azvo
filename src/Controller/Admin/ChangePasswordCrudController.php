@@ -17,8 +17,12 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Constraints\Length;
@@ -114,5 +118,24 @@ class ChangePasswordCrudController extends AbstractCrudController
         $this->addFlash("success", "Passwort wurde erfolgreich aktualisiert.");
 
         parent::updateEntity($entityManager, $entityInstance);
+    }
+
+    /**
+     * @throws ContainerExceptionInterface
+     * @throws NotFoundExceptionInterface
+     */
+    protected function getRedirectResponseAfterSave(AdminContext $context, string $action): RedirectResponse
+    {
+        $adminUrlGenerator = $this->container->get(AdminUrlGenerator::class);
+
+
+        $url = $adminUrlGenerator
+            ->setController(ChangePasswordCrudController::class)
+            ->setAction(Action::EDIT)
+            ->setId($context->getEntity()->getInstance()->getId())
+            ->generateUrl()
+        ;
+
+        return $this->redirect($url);
     }
 }
