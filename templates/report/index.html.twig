@@ -309,7 +309,7 @@
 
         chart.setOption({
             xAxis: [
-                { type: 'category', boundaryGap: true, axisLine: { onZero: false }, data: timeData, position: 'bottom' },
+                { type: 'category', boundaryGap: true, axisLine: { onZero: false }, data: timeData, position: 'top' },
                 {
                     gridIndex: 1,
                     type: 'category',
@@ -319,8 +319,8 @@
                     axisLabel: { show: false },
                     splitLine: { show: false },
                     data: timeData,
-                    position: 'bottom'
-                }
+                    position: 'top'
+                },
             ],
             yAxis: [
                 { type: 'value', min: 0, max: maxValue },
@@ -344,11 +344,11 @@
             },
             legend: {
                 type: 'scroll',
-                top: 20
+                top: 0
             },
             grid: [
-                { left: 50, right: 50, top: 55, height: '31%' },
-                { left: 50, right: 50, top: '50%', height: '31%' }
+                { left: 50, right: 50, top: 55, height: '35%' },
+                { left: 50, right: 50, top: '50%', height: '35%' }
             ],
             series: [
                 { name: 'Krank', data: ausfaelle.ILL, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(224, 62, 76)' },
