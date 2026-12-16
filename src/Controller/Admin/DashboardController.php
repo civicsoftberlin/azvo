@@ -99,7 +99,7 @@ class DashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
-        yield MenuItem::linkToDashboard('Dashboard', 'ti ti-dashboard text-primary');
+        yield MenuItem::linkToDashboard('Dashboard', 'ti ti-dashboard tk-text-primary');
         yield MenuItem::linkToRoute('Hilfe-Center', 'ti ti-help', 'admin_help');
 
         yield MenuItem::section('Import');
@@ -120,14 +120,14 @@ class DashboardController extends AbstractDashboardController
         //yield MenuItem::linkTo(BackupItemCrudController::class, 'BackupItems <span class="ms-1 badge badge-danger text-uppercase">in Planung</span>', 'ti ti-database-export');
 
         yield MenuItem::section('Accounts');
-        yield MenuItem::linkTo(OvertimeEntryCrudController::class, 'OvertimeEntry', 'ti ti-clock text-success')
+        yield MenuItem::linkTo(OvertimeEntryCrudController::class, 'OvertimeEntry', 'ti ti-clock tk-text-primary')
             ->setBadge($this->overtimeEntryRepository->countCancellationForToday()['COUNT']);
-        yield MenuItem::linkTo(TeacherDebutatCrudController::class, 'Debutat', 'ti ti-calendar text-success');
-        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school text-success');
+        yield MenuItem::linkTo(TeacherDebutatCrudController::class, 'Debutat', 'ti ti-calendar');
+        yield MenuItem::linkTo(TeacherCrudController::class, 'Teachers', 'ti ti-school');
 
         yield MenuItem::section('Statistik');
-        yield MenuItem::linkToRoute('Daily Report', 'ti ti-chart-bar text-danger', 'admin_report_index');
-        yield MenuItem::linkTo(DailyReportTypeCrudController::class, 'Report Type', 'ti ti-list text-muted');
+        yield MenuItem::linkToRoute('Daily Report', 'ti ti-chart-bar tk-text-primary', 'admin_report_index');
+        yield MenuItem::linkTo(DailyReportTypeCrudController::class, 'Report Type', 'ti ti-list');
         //yield MenuItem::section('Settings', 'ti ti-settings');
 
         //yield MenuItem::linkTo(EntryTypeCrudController::class, 'Entry Types', 'ti ti-tag');
@@ -135,16 +135,16 @@ class DashboardController extends AbstractDashboardController
         //yield MenuItem::linkTo(AzVoCrudController::class, 'AzVo', 'ti ti-section-sign');
 
         yield MenuItem::section('Funktionen');
-        yield MenuItem::linkToRoute('Cron Jobs', 'ti ti-math-function text-info', 'admin_cron_index');
+        yield MenuItem::linkToRoute('Cron Jobs', 'ti ti-math-function tk-text-primary', 'admin_cron_index');
 
         yield MenuItem::section('Security');
         $currentUser = $this->getUser();
         if ($currentUser instanceof User && null !== $currentUser->getId()) {
-            yield MenuItem::linkTo(ChangePasswordCrudController::class, 'Passwort ändern', 'ti ti-lock text-primary')
+            yield MenuItem::linkTo(ChangePasswordCrudController::class, 'Passwort ändern', 'ti ti-lock')
                 ->setAction(Crud::PAGE_EDIT)
                 ->setEntityId($currentUser->getId());
         }
-        yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key text-primary', 'admin_dashboard_passkeys');
+        yield MenuItem::linkToRoute('Meine Passkeys', 'ti ti-key', 'admin_dashboard_passkeys');
 
     }
 

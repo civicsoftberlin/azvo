@@ -1,0 +1,23 @@
+<div class="list-group list-group-flush">
+    {% for passkey in passkeys %}
+        <div class="list-group-item">
+            <div class="mb-2">
+                <div class="d-flex align-items-center gap-1 mb-2">
+                    <i class="ti ti-key fs-4"></i>
+                    <div class="tk-text-primary">Passkey {{ loop.index }}</div>
+                </div>
+                <p class="text-muted small">hinzugefügt am {{ passkey.createdAt|date('d.m.Y H:i') }}</p>
+            </div>
+            <div class="actions mb-2">
+                <form method="post" action="{{ path('admin_dashboard_passkeys_remove', {id: passkey.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-passkey' ~ passkey.id) }}">
+                    <button class="btn btn-danger" type="submit">Entfernen</button>
+                </form>
+            </div>
+        </div>
+    {% else %}
+        <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+            <p>Für deinen Account ist noch kein Passkey registriert.</p>
+        </div>
+    {% endfor %}
+</div>
