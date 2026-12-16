@@ -158,8 +158,7 @@ class ReportController extends AbstractController
             'form' => $form->createView(),
             'stat_ticks' => $statistics['ticks'],
             'stat_week_ranges' => $statistics['weekRanges'],
-            'stat_data' => $statistics['data'],
-            'stat_max_value' => $statistics['maxValue'],
+            'stat_percentage_data' => $statistics['percentageData'],
         ]);
     }
 

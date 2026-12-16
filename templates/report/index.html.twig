@@ -301,9 +301,8 @@
 
         const timeData = {{ stat_ticks|json_encode|raw }};
         const weekRanges = {{ stat_week_ranges|json_encode|raw }};
-        const ausfaelle = {{ stat_data.absences|json_encode|raw }};
-        const massnahmen = {{ stat_data.measures|json_encode|raw }};
-        const maxValue = {{ stat_max_value|json_encode|raw }};
+        const ausfaelle = {{ stat_percentage_data.absences|json_encode|raw }};
+        const massnahmen = {{ stat_percentage_data.measures|json_encode|raw }};
 
         const chart = echarts.init(document.getElementById('my-chart'));
 
@@ -323,8 +322,8 @@
                 },
             ],
             yAxis: [
-                { type: 'value', min: 0, max: maxValue },
-                { gridIndex: 1, type: 'value', min: 0, max: maxValue, inverse: true }
+                { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%' } },
+                { gridIndex: 1, type: 'value', min: 0, max: 100, inverse: true, axisLabel: { formatter: '{value}%' } }
             ],
             axisPointer: {
                 link: [{ xAxisIndex: 'all' }]
@@ -337,7 +336,7 @@
                 formatter: (params) => {
                     const tooltipParams = Array.isArray(params) ? params : [params];
                     const weekRange = weekRanges[tooltipParams[0].dataIndex];
-                    const values = tooltipParams.map(({ marker, seriesName, value }) => `${marker}${seriesName}: ${value}`);
+                    const values = tooltipParams.map(({ marker, seriesName, value }) => `${marker}${seriesName}: ${Number(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })}%`);
 
                     return [`Woche vom ${weekRange.start} bis ${weekRange.end}`, ...values].join('<br/>');
                 }
@@ -361,9 +360,7 @@
                 { name: 'Vertretung', data: massnahmen.SUBSTITUTED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(73, 91, 150)' }
             ].map(series => ({
                 ...series,
-                type: 'line',
-                symbolSize: 6,
-                areaStyle: { opacity: 0.3 },
+                type: 'bar',
                 emphasis: { focus: 'series' }
             }))
         });

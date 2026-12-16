@@ -91,6 +91,26 @@ class DateTimeService
     }
 
     /**
+     * @throws DateMalformedStringException
+     * @throws DateMalformedPeriodStringException
+     */
+    public static function isSchooldayDate(DateTimeImmutable $date): bool
+    {
+        $weekday = (int) $date->format('N');
+        if ($weekday > 5) {
+            return false;
+        }
+
+        $year = (int) $date->format('Y');
+        $excludedDates = array_merge(
+            self::fetchOpenHolidaysBerlin('PublicHolidays', $year),
+            self::fetchOpenHolidaysBerlin('SchoolHolidays', $year),
+        );
+
+        return !in_array($date->format('Y-m-d'), $excludedDates, true);
+    }
+
+    /**
      * Zählt Wochentage in Monat $month abzüglich Berliner Feiertagen UND Schulferien.
      * @throws DateMalformedPeriodStringException
      * @throws DateMalformedStringException

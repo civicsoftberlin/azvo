@@ -9,6 +9,7 @@ use App\Entity\DailyReport;
 use App\Repository\DailyReportRepository;
 use App\Repository\DailyReportTypeRepository;
 use App\Repository\OvertimeEntryRepository;
+use App\Service\DateTimeService;
 use App\Service\ExcelService;
 use DateTime;
 use DateTimeImmutable;
@@ -84,7 +85,10 @@ class DailyReportCommand extends Command
             }
 
             while ($fromDate->setTime(0,0) <= $now->setTime(0,0)) {
-                $this->runEach(DateTimeImmutable::createFromInterface($fromDate), $io);
+                $date = DateTimeImmutable::createFromInterface($fromDate);
+                if (DateTimeService::isSchooldayDate($date)) {
+                    $this->runEach($date, $io);
+                }
                 $fromDate->modify('+1 day');
             }
             $io->success("Tagesberichte wurden erfolgreich erzeugt.");

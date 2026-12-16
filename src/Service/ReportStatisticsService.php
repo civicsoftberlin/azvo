@@ -15,6 +15,7 @@ class ReportStatisticsService
      *     ticks: list<string>,
      *     weekRanges: list<array{start: string, end: string}>,
      *     data: array{absences: array<string, list<int>>, measures: array<string, list<int>>},
+     *     percentageData: array{absences: array<string, list<float>>, measures: array<string, list<float>>},
      *     maxValue: int
      * }
      * @throws \DateMalformedStringException
@@ -73,7 +74,10 @@ class ReportStatisticsService
         }
 
         $maxValue = 0;
-        foreach ($data as $groupData) {
+        $percentageData = [];
+        foreach ($data as $groupName => $groupData) {
+            $percentageData[$groupName] = array_fill_keys(array_keys($groupData), array_fill(0, count($ticks), 0.0));
+
             foreach ($ticks as $weekIndex => $_tick) {
                 $weeklyTotal = 0;
                 foreach ($groupData as $seriesData) {
@@ -81,6 +85,11 @@ class ReportStatisticsService
                 }
 
                 $maxValue = max($maxValue, $weeklyTotal);
+                foreach ($groupData as $key => $seriesData) {
+                    $percentageData[$groupName][$key][$weekIndex] = $weeklyTotal > 0
+                        ? ($seriesData[$weekIndex] / $weeklyTotal) * 100
+                        : 0.0;
+                }
             }
         }
 
@@ -88,6 +97,7 @@ class ReportStatisticsService
             'ticks' => $ticks,
             'weekRanges' => $weekRanges,
             'data' => $data,
+            'percentageData' => $percentageData,
             'maxValue' => $maxValue,
         ];
     }

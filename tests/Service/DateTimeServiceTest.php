@@ -25,6 +25,18 @@ final class DateTimeServiceTest extends TestCase
     }
 
     #[Test]
+    public function weekendDateIsNotASchoolday(): void
+    {
+        self::assertFalse(DateTimeService::isSchooldayDate(new DateTimeImmutable('2026-10-24')));
+    }
+
+    #[Test]
+    public function weekdayDuringBerlinAutumnVacationIsNotASchoolday(): void
+    {
+        self::assertFalse(DateTimeService::isSchooldayDate(new DateTimeImmutable('2026-10-19')));
+    }
+
+    #[Test]
     public function schoolYearWeekTicksLabelTheFirstIsoWeekWithItsYear(): void
     {
         $weeks = DateTimeService::getSchoolYearWeekTicks(new DateTimeImmutable('2026-02-01'));

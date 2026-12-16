@@ -72,5 +72,9 @@ final class ReportStatisticsServiceTest extends TestCase
         self::assertSame(3, $statistics['data']['measures']['MERGED'][$yearTickIndex]);
         self::assertSame(0, $statistics['data']['absences']['ILL'][0]);
         self::assertSame(30, $statistics['maxValue']);
+        self::assertEqualsWithDelta(3 / 14 * 100, $statistics['percentageData']['absences']['ILL'][$week32Index], 0.0001);
+        self::assertEqualsWithDelta(9 / 30 * 100, $statistics['percentageData']['measures']['SUBSTITUTED'][$week32Index], 0.0001);
+        self::assertSame(0.0, $statistics['percentageData']['absences']['ILL'][0]);
+        self::assertSame(0.0, $statistics['percentageData']['measures']['MERGED'][0]);
     }
 }
