@@ -350,17 +350,23 @@
                 { left: 50, right: 50, top: '50%', height: '35%' }
             ],
             series: [
-                { name: 'Krank', data: ausfaelle.ILL, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(224, 62, 76)' },
-                { name: 'Ausfall', data: ausfaelle.CANCELLED, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(255, 145, 77)' },
-                { name: 'Veranstaltung', data: ausfaelle.EVENT, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(180, 72, 124)' },
-                { name: 'Fortbildung', data: ausfaelle.TRAINING, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences', color: 'rgb(133, 87, 190)' },
-                { name: 'Zusammenlegung', data: massnahmen.MERGED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(255, 191, 0)' },
-                { name: 'Sondereinsatz', data: massnahmen.SPECIAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(73, 155, 110)' },
-                { name: 'Mehrarbeit', data: massnahmen.ADDITIONAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(54, 133, 190)' },
-                { name: 'Vertretung', data: massnahmen.SUBSTITUTED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures', color: 'rgb(73, 91, 150)' }
+                { name: 'Krank', data: ausfaelle.ILL, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences' },
+                { name: 'Fortbildung', data: ausfaelle.TRAINING, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences' },
+                { name: 'Veranstaltung', data: ausfaelle.EVENT, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences'},
+                { name: 'Ausfall', data: ausfaelle.CANCELLED, xAxisIndex: 1, yAxisIndex: 1, stack: 'absences'},
+
+                { name: 'Zusammenlegung', data: massnahmen.MERGED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures' },
+                { name: 'Sondereinsatz', data: massnahmen.SPECIAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures' },
+                { name: 'Mehrarbeit', data: massnahmen.ADDITIONAL, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures'},
+                { name: 'Vertretung', data: massnahmen.SUBSTITUTED, xAxisIndex: 0, yAxisIndex: 0, stack: 'measures'}
             ].map(series => ({
                 ...series,
                 type: 'bar',
+                barWidth: '60%',
+                label: {
+                    show: false,
+                    formatter: (params) => Math.round(params.value) + '%'
+                },
                 emphasis: { focus: 'series' }
             }))
         });
