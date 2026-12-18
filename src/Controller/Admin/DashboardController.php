@@ -56,6 +56,10 @@ class DashboardController extends AbstractDashboardController
     {
         $userMenu = parent::configureUserMenu($user)->setGravatarEmail($user->getUserIdentifier());
 
+        $changePassword = MenuItem::linkTo(ChangePasswordCrudController::class, "Passwort ändern", "ti ti-lock")
+        ->setAction('edit')->setEntityId($user->getId());
+        $changePasskeys = MenuItem::linkToRoute("Passkeys", "ti ti-key", "admin_dashboard_passkeys");
+
         if (in_array('ROLE_ADMIN', $user->getRoles())) {
             $subMenu = MenuItem::section('Benutzerimitation');
             $users = [];
@@ -74,6 +78,7 @@ class DashboardController extends AbstractDashboardController
             }
             //$userMenu->addMenuItems([$subMenu]);
         }
+        $userMenu->addMenuItems([$changePassword, $changePasskeys]);
 
         return $userMenu;
     }

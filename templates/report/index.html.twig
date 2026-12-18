@@ -78,11 +78,7 @@
                 import { createGrid } from 'ag-grid-community';
                 import { AllEnterpriseModule } from "ag-grid-enterprise";
                 ModuleRegistry.registerModules([AllCommunityModule, AllEnterpriseModule]);
-                import { themeQuartz, iconSetQuartzLight } from 'ag-grid-community';
-
-                import {localeText, myTheme, getUntisTypeTranslation, naturalComparator, CustomInnerHeader} from "grid";
-
-                // to use myTheme in an application, pass it to the theme option
+                import {localeText, getGridTheme, observeEasyAdminTheme, getUntisTypeTranslation, naturalComparator, CustomInnerHeader} from "grid";
 
                 const formatDate = (dateStr) => {
                     const [year, month, day] = dateStr.split(' ')[0].split('-');
@@ -94,7 +90,7 @@
                 };
 
                 const gridOptions = {
-                    theme: myTheme,
+                    theme: getGridTheme(),
                     // Row Data: The data to be displayed.
                     rowData: {{ report_json|raw }},
                     animateRows: false,
@@ -107,7 +103,7 @@
                             field: "DATE",
                             headerName: "Datum",
                             cellDataType: 'dateString',
-                            headerClass: "bg-light" ,
+                            headerClass: "bg-light-grid" ,
                             pinned: 'left',
                             lockPinned: true,
                             valueFormatter: (params) => {
@@ -172,7 +168,7 @@
                                     filter: true,
                                     type: 'numericColumn',
                                     aggFunc: 'sum',
-                                    headerClass: "bg-light" ,
+                                    headerClass: "bg-light-grid" ,
                                     calculatedExpression: '=SUM([ILL],[TRAINING],[EVENT],[CANCELLED])',
                                     cellClass: 'text-end bg-light-grid',
                                 },
@@ -210,7 +206,7 @@
                                     aggFunc: 'sum',
                                 },
                                 {
-                                    headerClass: "bg-light" ,
+                                    headerClass: "bg-light-grid" ,
                                     field: 'totalB',
                                     colId: "totalB",
                                     headerName: "Summe",
@@ -279,7 +275,8 @@
                 };
 
                 const reportGrid = document.querySelector('#report-grid');
-                createGrid(reportGrid, gridOptions);
+                const gridApi = createGrid(reportGrid, gridOptions);
+                observeEasyAdminTheme(gridApi);
             </script>
     </div>
     <div class="tab-pane" id="tab-stats">

@@ -1,4 +1,4 @@
-import { themeQuartz, iconSetQuartzLight } from 'ag-grid-community';
+import { colorSchemeDark, themeQuartz, iconSetQuartzLight } from 'ag-grid-community';
 
 export const localeText = {
     noRowsToShow: 'Keine Daten vorhanden',
@@ -221,24 +221,44 @@ export function getUntisTypeTranslation(type) {
     return UNTIS_TYPE_TRANSLATIONS[cleanType] || '';
 }
 
+const themeParams = {
+    columnBorder: {
+        style: "solid",
+        color: "transparent",
+        width: 0
+    },
+    fontFamily: "inherit",
+    headerBackgroundColor: "inherit",
+    headerFontWeight: 400,
+    sidePanelBorder: true,
+    spacing: 8,
+    wrapperBorder: false,
+    wrapperBorderRadius: 0,
+    grandTotalRowBorder: { width: 1, color: "#2171b5" },
+};
+
 export const myTheme = themeQuartz
     .withPart(iconSetQuartzLight)
+    .withParams(themeParams);
+
+export const myDarkTheme = myTheme.withPart(colorSchemeDark)
     .withParams({
-        columnBorder: {
-            style: "solid",
-            color: "transparent",
-            width: 0
-        },
-        fontFamily: "inherit",
-        //foregroundColor: "#333333",
-        headerBackgroundColor: "inherit",
-        headerFontWeight: 400,
-        sidePanelBorder: true,
-        spacing: 8,
-        wrapperBorder: false,
-        wrapperBorderRadius: 0,
-        grandTotalRowBorder: { width: 1, color: "#2171b5" },
+        backgroundColor: "#171717",
     });
+
+export function getGridTheme() {
+    return document.body.getAttribute('data-bs-theme') === 'dark' ? myDarkTheme : myTheme;
+}
+
+export function observeEasyAdminTheme(gridApi) {
+    const observer = new MutationObserver(() => {
+        gridApi.setGridOption('theme', getGridTheme());
+    });
+    observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-bs-theme'],
+    });
+}
 
 
 export class CustomInnerHeader  {

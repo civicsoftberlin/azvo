@@ -76,10 +76,10 @@
                     import { AllEnterpriseModule } from "ag-grid-enterprise";
                     ModuleRegistry.registerModules([AllCommunityModule, AllEnterpriseModule]);
 
-                    import {localeText, myTheme, CustomInnerHeader} from "grid";
+                    import {localeText, getGridTheme, observeEasyAdminTheme, CustomInnerHeader} from "grid";
 
                     const gridOptions = {
-                        theme: myTheme,
+                        theme: getGridTheme(),
                         rowData: [],
                         animateRows: false,
                         columnDefs: [
@@ -234,6 +234,7 @@
 
                     const reportGrid = document.querySelector('#overtime-grid');
                     let gridApi = createGrid(reportGrid, gridOptions);
+                    observeEasyAdminTheme(gridApi);
 
                     fetch("{{ url('admin_teacher_overtime') }}")
                     //fetch("https://www.ag-grid.com/example-assets/space-mission-data.json")
