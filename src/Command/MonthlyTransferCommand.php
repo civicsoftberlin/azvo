@@ -119,6 +119,7 @@ class MonthlyTransferCommand extends Command
                 if ($hasCarryOver) {
                     continue;
                 }
+
                 $carryOverEntry = new OvertimeEntry();
                 $carryOverEntry->setTeacher($teacher);
                 $carryOverEntry->setTeacherShortname($teacher->getShortName());
@@ -126,7 +127,7 @@ class MonthlyTransferCommand extends Command
                 $carryOverEntry->setIncidentDate($endDate->modify("+1 day"));
                 $carryOverEntry->setCourseHour(0);
                 $carryOverEntry->setComment("CARRYOVER");
-                $carryOverEntry->setExpiresAt($startDate->modify("+13 month")->modify('last day of this month'));
+                //$carryOverEntry->setExpiresAt($startDate->modify("+13 month")->modify('last day of this month'));
                 $carryOverEntry->setReason("Übertrag aus Vormonat");
                 $this->entityManager->persist($carryOverEntry);
             }

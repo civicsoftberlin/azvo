@@ -219,6 +219,19 @@ class OvertimeEntryRepository extends ServiceEntityRepository
         return $result;
     }
 
+    public function findOneLastExpiringOrLastCarryOver(DateTimeInterface $date): ?OvertimeEntry
+    {
+        $thisMonth = $date->format('Y-m');
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.incidentDate = :date')
+            ->andWhere('e.comment = :comment')
+            ->setParameter('date', "$thisMonth-01")
+            ->setParameter('comment', "CARRYOVER")
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function getWeeklyHourDistribution(): array
     {
         $startDate = new \DateTimeImmutable('first day of last month');
