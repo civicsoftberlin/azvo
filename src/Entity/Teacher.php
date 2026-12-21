@@ -65,6 +65,9 @@ class Teacher
 
     public function getShortName(): ?string
     {
+        if ($this->shortName === "?") {
+            return "Unbekannt";
+        }
         return strtoupper($this->shortName);
     }
 
