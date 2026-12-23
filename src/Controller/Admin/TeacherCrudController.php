@@ -165,11 +165,9 @@ class TeacherCrudController extends AbstractCrudController
             ->where('e.teacher = :teacher')
             ->andWhere('e.incidentDate >= :validFrom')
             ->andWhere('e.incidentDate < :invalidFrom')
-            ->andWhere('e.comment != :carryover OR e.comment IS NULL')
             ->setParameter('teacher', $teacher)
             ->setParameter('validFrom', $validFrom->format('Y-m-d'))
             ->setParameter('invalidFrom', $invalidFrom->format('Y-m-d'))
-            ->setParameter('carryover', 'CARRYOVER')
             ->orderBy('e.incidentDate', 'ASC')
             ->getQuery()
             ->getResult()
@@ -199,6 +197,11 @@ class TeacherCrudController extends AbstractCrudController
         $sum = 0;
         foreach ($entries as $entity) {
             /** @var OvertimeEntry $entity */
+
+            if ($entity->getComment() === 'CARRYOVER' and $entity->getAmount() >= 0) {
+                continue;
+            }
+
             $rows[] = [
                 $entity->getTeacherShortname(),
                 $entity->getIncidentDate() ? $entity->getIncidentDate()->format('d.m.Y') : '',

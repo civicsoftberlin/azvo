@@ -356,7 +356,7 @@ class TeacherDebutatCrudController extends AbstractCrudController
                 $validTo->format('Y-m-d'),
             );
             foreach ($overtimeEntries as $entry) {
-                if ($entry->getComment() === 'CARRYOVER') {
+                if ($entry->getComment() === 'CARRYOVER' and $entry->getAmount() >= 0) {
                     continue;
                 }
                 $rows[] = [
