@@ -18,9 +18,9 @@ final class ChangePasswordCrudControllerTest extends KernelTestCase
     public function passwordMustMatchAndContainAtLeastTwelveCharacters(): void
     {
         self::bootKernel();
-        $controller = static::getContainer()->get(ChangePasswordCrudController::class);
+        $controller = ChangePasswordCrudControllerTest::getContainer()->get(ChangePasswordCrudController::class);
         $field = iterator_to_array($controller->configureFields(Crud::PAGE_EDIT))[0]->getAsDto();
-        $formFactory = static::getContainer()->get(FormFactoryInterface::class);
+        $formFactory = ChangePasswordCrudControllerTest::getContainer()->get(FormFactoryInterface::class);
 
         $createForm = static function (array $password) use ($field, $formFactory): \Symfony\Component\Form\FormInterface {
             $form = $formFactory->createBuilder(FormType::class, new User(), ['csrf_protection' => false])
