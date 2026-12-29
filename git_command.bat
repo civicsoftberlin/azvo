@@ -45,6 +45,7 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 echo OK: Alias 'tka' gesetzt. (Aufruf: git tka)
+echo Dieses Command liefert extrem viel Ergbnisse. Lieber nicht benutzen.
 echo.
 
 echo ============================================================
